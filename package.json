@@ -1,0 +1,49 @@
+{
+ "name": "dernier-depart",
+ "productName": "Dernier Depart",
+ "version": "17.0.0",
+ "description": "Dernier Départ, Omek Production",
+ "author": "Omek Production",
+ "main": "main.js",
+ "devDependencies": {
+  "electron": "^45.8.2",
+  "electron-builder": "^26.18.0"
+ },
+ "build": {
+  "appId": "fr.omekproduction.dernierdepart",
+  "productName": "Dernier Depart",
+  "copyright": "Omek Production",
+  "electronLanguages": [
+   "fr",
+   "en-US"
+  ],
+  "files": [
+   "main.js",
+   "pont.js",
+   "source.json",
+   "icone.png",
+   "jeu/**/*",
+   "!**/node_modules/**"
+  ],
+  "win": {
+   "target": [
+    {
+     "target": "nsis",
+     "arch": [
+      "x64"
+     ]
+    }
+   ],
+   "icon": "icone.ico"
+  },
+  "nsis": {
+   "oneClick": true,
+   "perMachine": false,
+   "createDesktopShortcut": "always",
+   "shortcutName": "Dernier Départ",
+   "artifactName": "Dernier-Depart-Installation.${ext}",
+   "runAfterFinish": true
+  },
+  "publish": null
+ }
+}

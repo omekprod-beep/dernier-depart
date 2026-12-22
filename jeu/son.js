@@ -1,0 +1,101 @@
+/* Dernier Départ : le son. Vrais bruits enregistrés (Kenney et OpenGameArt, CC0) et longues nappes sombres. Aucun écho ajouté. */
+let AC = null, master, musG, sfxG, ambG, VO = {general: 1, musique: .8, effets: 1, ambiance: .8}, noise, mute = false;
+const B = {}, NP = {}, gain = v => { const g = AC.createGain(); g.gain.value = v; return g; }, chain = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; };
+const filt = (type, f, q = .7) => { const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }, R = (a, b) => a + Math.random() * (b - a);
+const octets = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; }, lire = s => AC.decodeAudioData(octets(s));
+const json = n => fetch('a/' + n + '.json').then(r => r.json());
+let brut = null; export const charge = () => brut ||= json('bruits').catch(() => null);
+
+export function init() {
+  if (AC) { AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .16; master = gain(0); chain(master, comp, AC.destination);
+  musG = gain(0); musG.connect(master); sfxG = gain(1); sfxG.connect(master); ambG = gain(1); ambG.connect(master); volumes(VO);
+  noise = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  charge().then(async j => { if (!j) return; for (const k in j) if (k !== '_') { B[k] = []; j[k].forEach((s, i) => lire(s).then(b => { B[k][i] = b; }).catch(() => {})); } for (const k in j._) lire(j._[k]).then(b => fond(k, b)).catch(() => {}); });
+}
+export function toggle() { mute = !mute; volumes(VO); return mute; }
+/* volumes choisis dans les réglages, de 0 à 1 */
+export function volumes(o) { VO = {general: o.general, musique: o.musique, effets: o.effets, ambiance: o.ambiance}; if (!AC) return; const t = AC.currentTime; master.gain.setTargetAtTime(mute ? 0 : VO.general, t, .06); musG.gain.setTargetAtTime(VO.musique * 1.2, t, .15); sfxG.gain.setTargetAtTime(VO.effets, t, .06); ambG.gain.setTargetAtTime(VO.ambiance * 1.2, t, .1); }
+
+/* un bruit au hasard dans sa famille, jamais deux fois le même de suite, hauteur et force un peu différentes */
+const dern = {};
+function joue(k, v = 1, o = {}) { const L = B[k]; if (!AC || !L?.length || AC.state !== 'running') return null; let i = o.i ?? Math.random() * L.length | 0; if (o.i === undefined && L.length > 1 && i === dern[k]) i = (i + 1) % L.length; dern[k] = i; if (!L[i]) return null; const t = AC.currentTime + (o.d || 0), s = AC.createBufferSource(), g = gain(v * R(.86, 1.08)); s.buffer = L[i]; s.playbackRate.value = (o.p || 1) * R(.95, 1.05); let n = s; if (o.lp) { const f = filt('lowpass', o.lp); n.connect(f); n = f; } if (o.hp) { const f = filt('highpass', o.hp); n.connect(f); n = f; } n.connect(g); if (o.pan !== undefined && AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = o.pan; g.connect(p); p.connect(k === 'loin' ? ambG : sfxG); } else g.connect(sfxG); s.start(t); if (o.t) { g.gain.setValueAtTime(g.gain.value, t + o.t); g.gain.linearRampToValueAtTime(0, t + o.t + (o.fin || .15)); s.stop(t + o.t + (o.fin || .15) + .02); } return s; }
+/* coup sourd, très court, pour donner du poids */
+function sourd(f0, f1, d, v) { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = gain(0); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + d); chain(o, g, sfxG); o.start(t); o.stop(t + d + .02); }
+/* petit signal pur et sec, pour les repères de jeu */
+function bip(f, d, v, at = 0) { if (!AC) return; const t = AC.currentTime + at, o = AC.createOscillator(), g = gain(0); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); chain(o, filt('lowpass', 2400), g, sfxG); o.start(t); o.stop(t + d + .02); }
+
+/* ---------- ce qui dure : vent, pluie, néons, feux ---------- */
+const F = {}; function fond(k, b) { const s = AC.createBufferSource(); s.buffer = b; s.loop = true; const g = gain(0); let n = s; if (k === 'pluie') n = chain(s, filt('lowpass', 5200)); if (k === 'vent') n = chain(s, filt('lowpass', 1500)); if (k === 'bourdon') n = chain(s, filt('lowpass', 900)); chain(n, g, ambG); s.start(0, Math.random() * b.duration); F[k] = g; }
+const regle = (k, v, c = .6) => { if (F[k]) F[k].gain.setTargetAtTime(v, AC.currentTime, c); };
+let craq = 0, loinT = 0;
+export function weather(storm, gust, neon = 0, feu = 0) {
+  if (!AC) return; const t = AC.currentTime; regle('vent', .10 + .13 * gust); regle('pluie', .10 * Math.max(0, storm - .1)); regle('bourdon', .11 * neon, .25);
+  /* crépitement des feux tout proches */
+  if (feu > .03 && t > craq) { craq = t + R(.03, .26); const s = AC.createBufferSource(), g = gain(0), d = R(.006, .028); s.buffer = noise; g.gain.setValueAtTime(feu * R(.05, .24), t); g.gain.exponentialRampToValueAtTime(.0001, t + d); chain(s, filt('bandpass', R(900, 3800), 1.4), g, sfxG); s.start(t, Math.random() * 1.8); s.stop(t + d + .01); }
+  /* la ville morte travaille au loin : grincements, tôles qui tombent */
+  if (t > loinT) { if (loinT) joue('loin', R(.05, .13), {p: R(.42, .7), lp: R(420, 1000), pan: R(-.9, .9)}); loinT = t + R(11, 30); }
+}
+
+/* ---------- musique : quatre longues nappes, sans mélodie ni rythme qui se répète ---------- */
+let cur = null, ch = 0, repos = 0;
+function nappe(n) { return NP[n] ||= {g: null, p: json('nappe-' + n).then(j => lire(j.ogg)).then(b => { const s = AC.createBufferSource(), g = gain(0); s.buffer = b; s.loop = true; chain(s, g, musG); s.start(0, n === 'combat' ? 0 : Math.random() * b.duration * .6); NP[n].g = g; NP[n].s = s; }).catch(() => {})}; }
+export function music(h, light) { if (!AC || AC.state !== 'running') return; const t = AC.currentTime, n = light || h > 1.45 ? 'nuit' : h > .5 ? 'soir' : 'jour'; if (t < ch) return; ch = t + .5; if (cur !== n) { cur = n; repos = t + R(80, 120); } nappe(n); if (h > .1 && n === 'jour') nappe('soir'); if (h > 1 && n === 'soir') nappe('nuit');
+  /* la musique se retire souvent, pour laisser vivre le monde */
+  if (t > repos + 45) repos = t + R(75, 120); const lv = t > repos ? .16 : light ? .8 : .52; for (const k in NP) if (k !== 'combat' && NP[k].g) NP[k].g.gain.setTargetAtTime(k === n ? lv * (1 - .6 * tn) : 0, t, k === n ? 4 : 3);
+  if (NP.jour?.g && h > 1.7) { NP.jour.s.stop(); NP.jour.g = null; } }
+let tn = 0; export function tension(v) { if (!AC) return; tn = v; if (v > .1) nappe('combat'); const N = NP.combat; if (N?.g) N.g.gain.setTargetAtTime(v * .6, AC.currentTime, v > .1 ? .5 : 1.8); }
+
+/* ---------- le héros ---------- */
+export const step = (run, sol = 'beton') => { joue(sol, (sol === 'sable' ? .22 : .19) * (run ? 1.35 : 1), {p: run ? 1.04 : .96}); if (run && Math.random() < .3) joue('tissu', .05); };
+export const reception = sol => { joue(sol, .5, {p: .82}); sourd(90, 42, .13, .22); joue('tissu', .1); };
+export const saut = () => { joue('saut', .16); joue('fend', .12, {p: .8, lp: 2200}); };
+export const swing = i => { joue('fend', i === 2 ? .5 : .36, {p: i === 2 ? .74 : 1 + i * .06}); if (i === 2) sourd(120, 55, .14, .12); };
+export const impact = d => { joue('chair', d > 2 ? .6 : .42, {p: d > 2 ? .85 : 1}); joue('tole', d > 2 ? .34 : .2, {p: R(.85, 1.1)}); sourd(d > 2 ? 130 : 160, 45, d > 2 ? .2 : .13, d > 2 ? .5 : .3); };
+export const guard = () => { joue('garde', .16, {t: .28}); };
+export const block = () => { joue('plaque', .42); sourd(150, 60, .1, .22); };
+export const parry = () => { joue('lame', .6, {p: 1.15}); joue('plaque', .3, {p: 1.3, hp: 500}); sourd(200, 70, .1, .3); };
+/* ---------- armes à feu ---------- */
+const TIRS = [['tirf', .34, 1, 170], ['tirc', .55, .92, 120], ['tirp', .27, 1.18, 200], ['tirc', .5, 1.25, 110]];
+export const tir = i => { const [k, v, p, f] = TIRS[i]; joue(k, v, {p}); sourd(f, 48, i === 1 || i === 3 ? .2 : .09, i === 1 || i === 3 ? .55 : .26); if (i === 1) joue('pompe', .22, {d: .38, p: .85}); if (i === 3) { joue('tirf', .3, {p: .7}); joue('pompe', .2, {d: .5}); } };
+/* un tir ennemi : plus sourd et plus faible de loin, placé à gauche ou à droite */
+export const tirE = (t, d, pan) => { const v = Math.max(.05, 1 - d / 55); joue(t.pl ? 'tirc' : t.near > 12 ? 'tirf' : 'tirp', .24 * v, {p: t.pl ? 1 : .9, pan, lp: 900 + 7000 * v}); };
+export const recharge = i => { joue('charge', .34, {i: i === 1 ? 0 : 1, p: i === 2 ? 1.12 : 1}); joue('verrou', .2, {d: [1.35, 1.7, 1.1, 1.9][i], p: .8}); };
+export const sec = () => joue('sec', .3, {p: 1.3});
+export const touche = c => { joue('balle', c ? .3 : .22, {i: 0, p: c ? 1.35 : 1.05}); if (c) bip(1480, .07, .1); };
+export const ricochet = d => joue('balle', .16 * Math.max(.1, 1 - d / 60), {i: 1, p: R(.8, 1.3)});
+export const siffle = () => joue('fend', .13, {p: 2.1, hp: 1500, pan: R(-.6, .6)});
+export const elimine = () => { bip(620, .09, .1); bip(930, .14, .1, .07); };
+export const plaque = () => joue('lame', .22, {p: R(.9, 1.3)});
+export const bouclier = () => { joue('champ', .16, {p: 1.7, t: .16}); joue('tissu', .16); };
+export const brise = () => { joue('lame', .5, {p: 1.7}); joue('champ', .3, {p: .7, t: .4}); };
+export const munitions = () => { joue('charge', .22, {i: 0, p: 1.25}); };
+export const soin = () => { joue('verrou', .2, {p: 1.2}); [523, 659, 784].forEach((f, i) => bip(f, .22, .07, i * .07)); };
+export const saut2 = () => { joue('champ', .2, {p: 1.5, t: .25}); joue('fend', .2, {p: .75}); };
+export const glisse = sol => { joue(sol, .4, {p: .6}); joue('tissu', .3, {p: .7}); joue('fend', .2, {p: .55, lp: 1500}); };
+export const radio = n => { joue('ordi', .16, {p: .8, t: .6, lp: 3000}); bip([392, 494, 587][n % 3], .3, .09, .1); };
+export const dodge = () => { joue('fend', .26, {p: .7, lp: 2600}); joue('tissu', .22); };
+export const hurt = () => { joue('chair', .6, {p: .8}); joue('tissu', .3); sourd(95, 38, .28, .5); };
+
+/* ---------- les ennemis ---------- */
+export const lunge = (k = 1) => { if (k > 1.5) { joue('pilon', .55, {p: .8}); joue('servo', .16, {p: .6}); } else joue('servo', .13, {p: R(.8, 1.2) / Math.sqrt(k), t: .5}); joue('fend', .3, {p: .62}); };
+export const vanish = () => { joue('casse', .34, {p: R(.8, 1.05), t: .8, fin: .3}); joue('tole', .3, {p: .7, d: .09}); joue('verrou', .2, {p: .7, d: .3}); };
+export const pas = (k, v) => joue(k > 1.5 ? 'pilon' : 'tole', v, {p: k > 1.5 ? .75 : 1.4, lp: k > 1.5 ? 1400 : 900, t: .3});
+
+/* ---------- pouvoirs et objets ---------- */
+export const bolt = () => { joue('tir', .24, {p: .75}); sourd(240, 60, .12, .16); };
+export const burst = () => { joue('laser', .3, {p: .6, t: .7, fin: .3}); joue('grave', .42, {p: 1.3, t: .8, fin: .5}); sourd(140, 34, .35, .5); };
+export const ignite = () => { joue('verrou', .3); joue('champ', .17, {p: .8, t: .8, fin: .3}); };
+export const page = () => joue('page', .4);
+export const clic = () => joue('verrou', .14, {p: 1.3, i: 1});
+export const voice = who => { joue('ordi', .035, {p: who === 'hanna' ? 1.3 : .9, t: .22, lp: 2600}); };
+const DO = [[220, 330], [247, 370], [294, 440, 587]];
+export const chime = n => { joue('champ', .2, {p: 1.1, t: 1, fin: .5}); (DO[n] || DO[0]).forEach((f, i) => bip(f, .5, .09, i * .09)); };
+export const note = m => bip(440 * 2 ** ((m - 81) / 12), .28, .12);
+export const thunder = close => joue('grave', close ? .4 : .2, {p: .55, lp: close ? 700 : 260});
+export const horn = () => { joue('moteur', .3, {p: .7, lp: 700, t: 2.6, fin: 1.2}); };
+export const doom = () => { joue('vide', .5, {p: .7}); joue('grave', .5, {p: .6, lp: 900}); sourd(80, 28, .9, .5); };
+export const swell = () => { joue('monte', .4, {p: .7}); joue('champ', .3, {p: .5}); };
+/* décollage : le sol gronde de plus en plus fort, puis tout s'éloigne */
+export function decollage() { if (!AC) return; const t = AC.currentTime, s = AC.createBufferSource(), f = filt('lowpass', 60), g = gain(0); s.buffer = noise; s.loop = true; chain(s, f, g, sfxG); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + 2.5); g.gain.linearRampToValueAtTime(.95, t + 6); g.gain.setValueAtTime(.95, t + 9); g.gain.linearRampToValueAtTime(0, t + 24); f.frequency.setValueAtTime(60, t); f.frequency.exponentialRampToValueAtTime(900, t + 6.5); f.frequency.exponentialRampToValueAtTime(90, t + 23); s.start(t); s.stop(t + 24.5); for (const [d, v, p] of [[0, .4, .8], [2.2, .6, .7], [5, .9, .6]]) joue('grave', v, {d, p}); for (let i = 0; i < 9; i++) joue('moteur', .1 + .05 * Math.min(i, 5), {d: i * 1.5, p: .5 + i * .05, t: 1.5, fin: .8}); }

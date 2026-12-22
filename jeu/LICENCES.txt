@@ -1,0 +1,7 @@
+Dernier Départ V17. Tout est utilisable commercialement.
+Modèles et animations : Quaternius, CC0 1.0 (Downtown City, Animated Mech, Sci-Fi Essentials Kit, Ultimate Guns, Zombie Apocalypse, Cyberpunk, Toon Shooter, Universal Base Characters, Universal Animation Library, Stylized Nature).
+Matières : Poly Haven, CC0 1.0 (cracked_concrete_wall, rusty_metal_05, sand_03, stony_dirt_path, coast_sand_05, rock_ground, rubble, brown_mud_leaves_01).
+Musique : OpenGameArt, annoncée CC0 1.0. Tsorthan Grove (Dark Ambient Drone, Dark Ambient Drone 2, Background Drones Vol 2) et Tension.
+Bruits : Kenney, CC0 1.0 (Impact Sounds, RPG Audio, Sci-Fi Sounds) ; OpenGameArt, annoncés CC0 1.0 : rubberduck (100 CC0 metal and wood SFX, 30 CC0 SFX loops), qubodup (Energy Drain, Fantozzi's Footsteps, Swish), Mekaal (Robotic Transformations), hc (Mech Stomp), BMacZero (Mechanical Sounds), Windy Ambient Noise, Rain Loopable, Sci-Fi Ambience SFX. Armes à feu, annoncés CC0 1.0 : Eldritch Grim (Impacts, Gun, sfx), kurt (Gunshots), StarNinjas (2 Gun Reloads), JumboSizedFish (Toy Double Barrel Shotgun Sounds), pauliuw (Gun reload, lock or click), Spring Spring (Various Sound Effects).
+Polices : Righteous (Astigmatic) et Jost (The Jost Project Authors), SIL Open Font License 1.1.
+Moteur : three.js, licence MIT.

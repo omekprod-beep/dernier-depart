@@ -1,0 +1,35 @@
+name: Installateur Windows
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci
+      - run: npx electron-builder --win --x64 --publish never
+        env: {CSC_IDENTITY_AUTO_DISCOVERY: 'false'}
+      - name: Installer et lancer le jeu
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory controle | Out-Null
+          Start-Process dist\Dernier-Depart-Installation.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Dernier Depart.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'jeu non installe' }
+          $p = Start-Process $exe.FullName -ArgumentList "--verifie=$pwd\controle" -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); throw 'le jeu ne repond pas' }
+          Get-Content controle\controle.json
+          if ($p.ExitCode -ne 0) { throw 'controle echoue' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: controle, path: controle}
+      - name: Mettre en ligne l'installateur
+        shell: pwsh
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release create $env:GITHUB_REF_NAME dist\Dernier-Depart-Installation.exe --title "Dernier Depart $env:GITHUB_REF_NAME" --notes "Installateur Windows. Double-clique dessus pour installer le jeu."
