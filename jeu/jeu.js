@@ -1,4 +1,4 @@
-/* Dernier Départ V18 : la partie (règles, commandes, caméra, fin) */
+/* Dernier Départ V19 : la partie (règles, commandes, caméra, fin) */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
@@ -7,6 +7,7 @@ import * as K from './combat.js';
 import * as DP from './depart.js';
 import * as FX from './effets.js';
 import {prog} from './kit.js';
+import {etape, fini} from './charge.js';
 import {O, nom, action, enregistre, menu} from './reglages.js';
 const C = K.C, D18 = DP.D;
 const {camera, player, embers, U, H, R, sm, vn, LX, LZ, START} = W;
@@ -341,5 +342,7 @@ function loop(now) { requestAnimationFrame(loop); if (hold) return; let dt = Mat
 /* accès pour les essais automatiques */
 window.__phare = {TAP, DP, FX, setJeu, jump, arme, prend, glisse, appui, fin, tenu, menu, O, mire, light, get glis() { return glis; }, get yaw() { return yaw; }, set lit(v) { litT = v; }, set state(v) { state = v; }, set stT(v) { st = v; }, get air() { return air; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, get goal() { return goal; }, get shot() { return shot; }, showMap, setMode, K, C, roll, get tuto() { return tuto; }, tutoEnd, upd: update, V, game, use, next, get dlg() { return dlg; }, get page() { return page; }, hold: v => { hold = v; W.quality.auto = !v && qual === 'auto'; }, step: (t, d = .05) => { for (let i = 0; i < t / d; i++) update(d); W.draw(state === 'play' ? 1 : .35); W.draw(state === 'play' ? 1 : .35); }, start, skip: () => { st = INTRO; }, keys, player, embers, W, get state() { return state; }, set yaw(v) { yaw = v; }, set gt(v) { gt = v; }};
 setQual(qual, true);
-{ const b = $('play'), f = setInterval(() => { if (!b.disabled || b.id !== 'play') clearInterval(f); else b.textContent = prog.t ? `Chargement ${Math.min(99, Math.round(prog.n / prog.t * 100))} %` : 'Chargement…'; }, 150); }
-V.people.then(() => { reset(); snap(); return Promise.all([W.ready, DP.pret, FX.pret]); }).then(() => { W.chauffe(); snap(); last = performance.now(); $('play').disabled = false; $('play').textContent = 'Jouer'; $('fade').style.opacity = 0; requestAnimationFrame(loop); }).catch(e => { console.error(e); $('fade').style.opacity = 0; $('play').textContent = 'Chargement interrompu, recharge la page'; $('play').id = 'panne'; });
+/* le chargement : modèles, puis ville, habitants et matières, chaque étape fait avancer la barre */
+const souffle = () => new Promise(r => setTimeout(r, 40)); let vus = 0; prog.on = () => { vus = Math.max(vus, prog.n / Math.max(prog.t, 24)); etape(.04 + vus * .56, vus < .5 ? 'Arrivée des habitants et des machines' : vus < 1 ? 'Construction des quartiers' : ''); };
+W.ready.then(() => etape(.68, 'Allumage des néons')).catch(() => {});
+V.people.then(async () => { etape(.72, 'Réveil des rivaux'); await souffle(); reset(); snap(); await Promise.all([W.ready, DP.pret, FX.pret]); etape(.76, 'Mise en lumière de la ville'); await souffle(); await W.prepare(n => etape(.76 + n * .2)); etape(.97, 'Dernières vérifications'); await souffle(); W.chauffe(); snap(); fini(); last = performance.now(); $('play').disabled = false; $('play').textContent = 'Jouer'; { const f = $('fade').style; f.transition = 'none'; f.opacity = 0; setTimeout(() => { f.transition = ''; }, 200); } requestAnimationFrame(loop); }).catch(e => { console.error(e); fini(false); $('fade').style.opacity = 0; $('play').textContent = 'Chargement interrompu, recharge la page'; $('play').id = 'panne'; });

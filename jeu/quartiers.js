@@ -1,4 +1,4 @@
-/* Dernier Départ V18 : les sept quartiers autour de l'avenue. Port, centrale, cimetière des fusées, observatoire, villas, marché et Luna Park. */
+/* Dernier Départ V19 : les sept quartiers autour de l'avenue. Port, centrale, cimetière des fusées, observatoire, villas, marché et Luna Park. */
 import * as THREE from 'three';
 export async function quartiers(X) {
   const {H, V3, R, rnd, M, atelier, tube, cyl, lathe, rect, colliders, keep, neon, affiche, atome, immeuble, mur, objet, lampe, mat, toon, fusée, scene, LIEUX, ways, pathD, libre, NOISE} = X, PI = Math.PI, W = PI / 2;

@@ -1,4 +1,4 @@
-/* Dernier Départ V18 : les réglages. Touches au choix, souris, son, image. Tout est gardé sur l'ordinateur du joueur. */
+/* Dernier Départ V19 : les réglages. Touches au choix, souris, son, image. Tout est gardé sur l'ordinateur du joueur. */
 const $ = id => document.getElementById(id);
 const DEFAUT = {souris: 1, visee: .8, inverse: false, bascule: false, general: 1, musique: .8, effets: 1, ambiance: .8, champ: 60, secousses: true, chiffres: true};
 const BASE = {avancer: 'KeyW', reculer: 'KeyS', gauche: 'KeyA', droite: 'KeyD', courir: 'ShiftLeft', sauter: 'Space', glisser: 'ControlLeft', tirer: 'Mouse0', viser: 'Mouse2', recharger: 'KeyR', a1: 'Digit1', a2: 'Digit2', a3: 'Digit3', a4: 'Digit4', a5: 'Digit5', suivante: 'KeyX', agir: 'KeyE', esquiver: 'KeyQ', bouclier: 'KeyC', p1: 'KeyF', p2: 'KeyG', p3: 'KeyV', grenade: 'KeyT', carte: 'Semicolon', aide: 'KeyH'};

@@ -1,4 +1,4 @@
-/* Dernier Départ V18 : le monde. Une ville rétro-futuriste en ruine : jungle de béton, désert atomique, avenue des néons, et la dernière fusée. */
+/* Dernier Départ V19 : le monde. Une ville rétro-futuriste en ruine : jungle de béton, désert atomique, avenue des néons, et la dernière fusée. */
 import OBST from './obst.js';
 import * as THREE from 'three';
 import {matieres, det, coarse, V3, rnd, R, vn, fbm, sm, NOISE, FB, uNt, G, MAPS, MAPG, toon, lueur, load, parts, M4, flat} from './kit.js';
@@ -377,6 +377,13 @@ let qT = 0, qN = 0, qB = 0; export function auto() { qT = qN = qB = 0; cran(DEP)
 /* 45 images de suite au-dessus de 19 ms, deux fois : on baisse d'un cran, ou de deux si c'est très lent */
 export function adapt(dt) { if (!quality.auto || dt > .4) return; qT += dt; if (++qN < 45) return; const a = qT / qN; qT = qN = 0; if (a > .019 && quality.n < CRANS.length - 1) { if (++qB > 1 || a > .034) { qB = 0; cran(quality.n + (a > .034 ? 2 : 1)); } } else qB = 0; }
 /* tout préparer avant de jouer, pour qu'aucune matière ne se fabrique en pleine action */
+/* prépare les matières lot par lot, sans bloquer l'écran de chargement ; part : avancement de 0 à 1 */
+export async function prepare(part) {
+  if (window.__vite) return; const L = [], vu = new Set(); scene.traverse(o => { if (!o.material) return; for (const m of [o.material].flat()) { const k = m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.isSkinnedMesh ? 's' : '') + !!o.instanceColor + !!o.receiveShadow + Object.keys(o.geometry?.attributes || {}).length; if (!vu.has(k)) { vu.add(k); L.push(o); break; } } });
+  const c = new THREE.WebGLRenderTarget(4, 4), attends = []; let n = 0, f = 0;
+  for (let i = 0; i < L.length; i += 6) { const t = renderer.getRenderTarget(); renderer.setRenderTarget(c); for (const o of L.slice(i, i + 6)) { const e = o.children; o.children = []; attends.push(renderer.compileAsync(o, camera, scene).then(() => { f++; part((n + f) / 2 / L.length); })); o.children = e; n++; } renderer.setRenderTarget(t); part((n + f) / 2 / L.length); await new Promise(r => setTimeout(r)); }
+  await Promise.race([Promise.all(attends), new Promise(r => setTimeout(r, 15000))]); c.dispose();
+}
 export function chauffe() { if (window.__vite) return; const L = []; scene.traverse(o => { if (o !== ombres) { L.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } }); draw(); for (const [o, v, f] of L) { o.visible = v; o.frustumCulled = f; } }
 cran(0);
 

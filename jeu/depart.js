@@ -1,4 +1,4 @@
-/* Dernier Départ V18 : le mode Départ. Onze minutes, quatre places. Fouiller, trouver un noyau, rejoindre la fusée, monter avant les autres. */
+/* Dernier Départ V19 : le mode Départ. Onze minutes, quatre places. Fouiller, trouver un noyau, rejoindre la fusée, monter avant les autres. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
