@@ -1,4 +1,4 @@
-/* Dernier Départ V17 : rencontres, objets, énigme, ombres */
+/* Dernier Départ V18 : rencontres, objets, énigme, ombres */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
@@ -8,7 +8,7 @@ import * as N from './ennemis.js';
 const C = K.C;
 const {scene, H, R, U, SPOTS, START, GROVE, LX, LZ, sm, embers, wood, pathD} = W;
 /* le point libre le plus proche, à la bonne distance du sentier */
-function bord(x, z, a, b) { for (let r = 0; r < 14; r += .4) for (let i = 0; i < 16; i++) { const px = x + Math.cos(i * .393) * r, pz = z + Math.sin(i * .393) * r, d = pathD(px, pz); if (d >= a && d <= b && H(px, pz) > 1 && !W.colliders.some(c => W.gap(c, px, pz) < 1)) { W.keep(px, pz, 3); return [px, pz]; } } return [x, z]; }
+function bord(x, z, a, b) { for (let r = 0; r < 14; r += .4) for (let i = 0; i < 16; i++) { const px = x + Math.cos(i * .393) * r, pz = z + Math.sin(i * .393) * r, d = pathD(px, pz); if (d >= a && d <= b && H(px, pz) > 1 && W.libre(px, pz, 1)) { W.keep(px, pz, 3); return [px, pz]; } } return [x, z]; }
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), at = (x, z, up = 0) => V3(x, H(x, z) + up, z);
 
 /* ---------- textes ---------- */
@@ -35,14 +35,14 @@ export const TALK = {
 export const npc = {}; const spotD = (i, dx, dz) => [SPOTS[i].x + dx, SPOTS[i].z + dz];
 const PLACE = {pecheur: spotD(0, 3.4, -2.6), hanna: spotD(1, .7, -2.5), gardien: [2.7, LZ + 11.2]};
 export const people = Promise.all([...['marcheur', 'pecheur', 'hanna', 'gardien'].map(charge), N.ready]).then(([h, ...o]) => {
-  o.pop(); N.build(); N.faune(H, (x, z, k) => H(x, z) > 1.8 && Math.hypot(x - START.x, z - START.z) > 13 && Math.hypot(x - LX, z - LZ) > 16 && !W.colliders.some(c => W.gap(c, x, z) < 1));
+  o.pop(); N.build(); N.faune(H, (x, z, k) => H(x, z) > 1.8 && Math.hypot(x - START.x, z - START.z) > 13 && Math.hypot(x - LX, z - LZ) > 16 && W.libre(x, z, 1));
   W.setHero(h); npc.marcheur = h;
   o.forEach((p, i) => { const k = ['pecheur', 'hanna', 'gardien'][i]; npc[k] = p; p.home = PLACE[k]; scene.add(p.root); W.colliders.push(p.col = {x: 0, z: 0, r: .55, h: 1, mou: 1}); });
 });
 export function place(p, x, z, ry) { p.root.position.set(x, H(x, z), z); p.ry = ry; p.root.rotation.y = ry; p.col.x = x; p.col.z = z; }
 
 /* ---------- postes de ravitaillement : munitions, soin, et point de retour ---------- */
-const POSTES = [[2, 15], [-31, 34], [32, 15], [4, 46], [2, -38], [-34, -22]].map(([x, z]) => bord(x, z, 2.2, 3.6)).map(([x, z], i) => {
+const POSTES = [[2, 15], [-31, 34], [32, 15], [4, 46], [2, -38], [-34, -22], ...W.LIEUX.map(l => [l.x + (l.x > 0 ? -1 : 1) * Math.max(14, l.r * .8), l.z + 6])].map(([x, z]) => bord(x, z, 2.2, 3.6)).map(([x, z], i) => {
   const y = H(x, z), ry = Math.atan2(-x, 6 - z) + .3, A = W.atelier(x, y, z, ry), B = (a, b, c) => new THREE.BoxGeometry(a, b, c), cy = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 24), M = W.M;
   A(B(1.7, .16, 1), M.iron, 0, .08, 0); A(B(1.5, 1.9, .5), M.creme, 0, 1.1, -.16); A(B(1.6, .26, .62), M.rouge, 0, 2.14, -.14); A(B(1.2, .62, .1), M.dark, 0, 1.5, .1); A(B(1.3, .1, .5), M.chrome, 0, .98, .26); for (const s of [-1, 1]) { A(cy(.09, .09, 1.7), M.laiton, s * .82, 1.05, -.1); A(B(.06, 1.7, .06), M.chrome, s * .7, 1.1, .12); } A(cy(.03, .04, 1.3), M.iron, .5, 2.9, -.2); A(new THREE.SphereGeometry(.09, 14, 10), M.rouge, .5, 3.56, -.2);
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c), e = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .55), new THREE.MeshBasicMaterial({map: t})); e.position.set(x + Math.sin(ry) * .16, y + 1.5, z + Math.cos(ry) * .16); e.rotation.y = ry; scene.add(e); const q = {x, z, i, y, on: false, t: 0, dessine(v) { g.fillStyle = '#04161c'; g.fillRect(0, 0, 256, 128); g.fillStyle = v ? '#5fe8ff' : '#ff9a4a'; g.textAlign = 'center'; g.font = '600 38px Jost,sans-serif'; g.fillText('POSTE ' + (i + 1), 128, 54); g.font = '600 27px Jost,sans-serif'; g.fillText(v ? 'EN SERVICE' : 'APPROCHE', 128, 98); t.needsUpdate = true; }}; q.dessine(false);
@@ -73,13 +73,14 @@ const loot = [[1, ...spotD(0, -3.4, -3.2)], [2, ...spotD(1, -4.6, 4.4)], [3, GRO
 });
 let spT = 14, later = 0, bossT = 0;
 
+export const mode = {libre: false};
 export const st = {vague: 0, yona: 0, hanna: 0, circle: 0, keeper: 0, pages: 0, safe: START, boss: 0, dist: 99};
 
 /* le gardien, aperçu de loin : une silhouette qui disparaît quand on approche */
 const GL = [[-20, 10], [26, 32], [-12, 56], [42, -16], [-32, -24]]; let gi = 0, gk = 0;
 
 export function reset() {
-  K.reset(); Object.assign(st, {vague: 0, yona: 0, hanna: 0, circle: 0, keeper: 0, pages: 0, safe: START, boss: 0, dist: 99}); spT = 14; gi = 0; gk = 0;
+  mode.libre = false; K.reset(); Object.assign(st, {vague: 0, yona: 0, hanna: 0, circle: 0, keeper: 0, pages: 0, safe: START, boss: 0, dist: 99}); spT = 14; gi = 0; gk = 0;
   POSTES.forEach(f => { f.on = false; f.t = 0; f.dessine(false); }); pages.forEach(p => { p.got = false; p.g.visible = true; }); loot.forEach(q => { q.got = false; q.a.visible = q.gl.visible = true; }); letters.forEach(l => { l.on = 0; }); embers.forEach(e => { e.state = -1; e.g.visible = false; });
   for (let i = 0; i < 4; i++) { const a = i * 1.6 + .4, x = SPOTS[1].x - 1 + Math.cos(a) * 6, z = SPOTS[1].z + Math.sin(a) * 6, f = K.spawn(i === 3 ? 'archer' : 'pillard', x, z, 'hanna'); if (f) f.home = [SPOTS[1].x - 1, SPOTS[1].z]; }
   [['squelette', -4, 3], ['squelette', 4, 2], ['archer', 0, -6]].forEach(([k, x, z]) => { const f = K.spawn(k, GROVE.x + x, GROVE.z + z, 'bosquet'); if (f) f.home = [GROVE.x, GROVE.z]; });
@@ -88,6 +89,8 @@ export function reset() {
 const birth = i => { const e = embers[i]; e.state = 0; e.g.visible = true; e.g.position.copy(e.home); e.g.scale.setScalar(1); e.col.value = 1; W.burst(e.home, 50); S.chime(1); };
 export function finale() { place(npc.pecheur, -3.6, LZ + 12, 0); place(npc.hanna, -2.3, LZ + 12.8, 0); npc.gardien.root.visible = true; place(npc.gardien, 3.2, LZ + 11.6, 0); K.banish(); st.keeper = 3; }
 
+/* mode Départ : la ville sans l'histoire. Yann attend au pied de la fusée, Nell a déjà choisi son hublot */
+export function libere() { mode.libre = true; K.clear(); for (const p of pages) p.g.visible = false; for (const q of loot) { q.got = true; q.a.visible = q.gl.visible = false; } for (const l of letters) l.on = 1; st.circle = 3; st.yona = 3; st.hanna = 3; place(npc.pecheur, -5.6, LZ + 11.4, .4); place(npc.hanna, -6.9, LZ + 12, .5); npc.gardien.root.visible = true; place(npc.gardien, 5.4, LZ + 11, -.4); npc.pecheur.goal.worry = npc.hanna.goal.worry = 0; npc.hanna.goal.smile = .5; }
 /* ---------- ce qu'on peut faire ici ? ---------- */
 export function action(p, g, lit) { // g : le jeu {talk, say, wave}
   const d = (x, z) => Math.hypot(p.x - x, p.z - z), out = [];
@@ -116,14 +119,15 @@ const tv = V3(0, 0, 0);
 export function update(dt, T, p, n, state, lit, speaking) {
   const play = state === 'play' && !speaking;
   fireLight.intensity = 0; st.dist = 99;
-  for (const f of POSTES) { f.t -= dt; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d > 3 || !play || C.lock) continue; if (!f.on) { f.on = true; f.dessine(true); } if (f.t <= 0) { f.t = 25; st.safe = {x: p.x, z: p.z}; if (C.vie < 1 || C.bouc < 1 || C.res.some((v, i) => C.sac[i] && v < K.FEUX[i].res)) { C.note = 'Vie, bouclier et munitions au maximum'; C.noteT = 2.4; } C.vie = C.bouc = C.souffle = 1; K.remplir(1); S.soin(); S.munitions(); } }
+  for (const f of POSTES) { f.t -= dt; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d > 3 || !play || C.lock) continue; if (!f.on) { f.on = true; f.dessine(true); } if (f.t <= 0) { f.t = mode.libre ? 120 : 25; st.safe = {x: p.x, z: p.z}; if (C.vie < 1 || C.bouc < 1 || C.res.some((v, i) => C.sac[i] && v < K.FEUX[i].res)) { C.note = 'Vie, bouclier et munitions au maximum'; C.noteT = 2.4; } C.vie = C.bouc = C.souffle = 1; K.remplir(1); S.soin(); S.munitions(); } }
   if (st.vague === 1 && K.alive('navette') === 0 && play) { st.vague = 2; const y = npc.pecheur; y.goal.worry = 0; y.goal.smile = .5; st.yona = 2; }
   { let q = null, m = 30; for (const k of ['pecheur', 'hanna', 'gardien']) if (npc[k].root.visible) { const d = npc[k].root.position.distanceTo(p); if (d < m) { m = d; q = npc[k]; } } if (q && !lit && !speaking) { const a = q.ry || 0; npcLight.position.set(q.root.position.x + Math.sin(a) * .9, q.root.position.y + q.eyeY + .35, q.root.position.z + Math.cos(a) * .9 + .5); npcLight.color.setHex(q === npc.pecheur && st.yona < 2 ? 0x9fc0ff : q === npc.gardien ? 0xa8d4ff : 0xffc48a); npcLight.intensity = 1.5 + 2 * U.uZone.value + 6 * U.uNuit.value; } else npcLight.intensity = 0; }
   for (const q of pages) if (!q.got) { q.g.position.y = q.y + Math.sin(T * 1.4 + q.i) * .08; q.g.rotation.y = T * .7 + q.i; }
   for (const q of loot) if (!q.got) { q.a.rotation.y = T * .9 + q.i; q.a.position.y = 1.45 + .07 * Math.sin(T * 2 + q.i); q.gl.scale.setScalar(1.7 + .3 * Math.sin(T * 2.6 + q.i)); }
   letters.forEach((l, i) => { const w = !l.o || l.on ? 1 : 0; l.k += (w - l.k) * Math.min(1, dt * 1.6); l.g.rotation.y = l.a + 2.4 + Math.atan2(Math.sin(2.88 - l.a - 2.4), Math.cos(2.88 - l.a - 2.4)) * l.k; l.g.rotation.x = .55 - 1.05 * l.k; const b = l.o && !l.on ? .5 + .5 * Math.sign(Math.sin(T * 5)) : 1; l.v.color.setRGB(...(l.o && !l.on ? [.2 + 6 * b, .1 + 1.6 * b, .05] : [.2, 3, 1.2])); });
   // ennemis errants : plus on réunit d'éclats, plus l'île se défend
-  if (play && !lit && !C.lock && st.boss !== 1 && !st.keeper && (spT -= dt) < 0) { spT = K.MODE.foule ? R(12, 22) : R(20, 34); if (K.alive(null) < 1 + n * K.MODE.foule) { const a = R(0, 6.28), r = R(24, 36), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, q = R(0, 1); if (H(x, z) > .8 && !POSTES.some(f => Math.hypot(f.x - x, f.z - z) < 9) && !W.colliders.some(c => W.gap(c, x, z) < 1.2)) K.spawn(wood(x, z) > .4 ? (q > .6 ? 'archer' : 'squelette') : n >= 2 && q > .82 ? 'ours' : q > .68 ? 'loup' : 'pillard', x, z); } }
+  const k = npc.gardien; if (!mode.libre) {
+  if (play && !lit && !C.lock && st.boss !== 1 && !st.keeper && (spT -= dt) < 0) { spT = K.MODE.foule ? R(12, 22) : R(20, 34); if (K.alive(null) < 1 + n * K.MODE.foule) { const a = R(0, 6.28), r = R(24, 36), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, q = R(0, 1); if (H(x, z) > .8 && !POSTES.some(f => Math.hypot(f.x - x, f.z - z) < 9) && W.libre(x, z, 1.2)) K.spawn(wood(x, z) > .4 ? (q > .6 ? 'archer' : 'squelette') : n >= 2 && q > .82 ? 'ours' : q > .68 ? 'loup' : 'pillard', x, z); } }
   if (st.circle === 2 && K.alive('cercle') === 0) { st.circle = 3; birth(2); }
   C.dons = n;
   if (play && n === 3 && !lit && st.boss === 0 && Math.hypot(p.x - LX, p.z - LZ) < 27) { st.boss = 1; for (const f of K.foes) if (f.live) f.dying = .01; later = 1.6; }
@@ -131,10 +135,10 @@ export function update(dt, T, p, n, state, lit, speaking) {
   if (st.boss === 1 && C.bossDone) { st.boss = 2; bossT = 2.2; }
   if (st.boss === 2 && !st.keeper && play && (bossT -= dt) < 0) { st.keeper = 1; }
   // le gardien
-  const k = npc.gardien;
   if (!lit && st.keeper === 0 && state === 'play') {
     if (n === 3) { k.root.visible = false; k.col.z = -999; }
     else { const [x, z] = GL[gi % GL.length], d = Math.hypot(x - p.x, z - p.z); const show = d < 34 && d > 13; gk += ((show ? 1 : 0) - gk) * Math.min(1, dt * (show ? .7 : 2.2)); if (d < 13 && gk < .08) { gi++; } k.root.visible = gk > .5; if (k.root.visible) { k.root.position.set(x, H(x, z), z); k.root.rotation.y = Math.atan2(p.x - x, p.z - z); k.col.x = 0; k.col.z = -999; }}
+  }
   }
   if (st.keeper === 1 && k.col.z < -900) { k.root.visible = true; place(k, ...PLACE.gardien, 0); gk = 0; }
   if (state !== 'menu') N.vivre(dt, T, p, W.camera.position, H);
@@ -150,4 +154,4 @@ export function points(lit) {
   if (!lit) { for (const q of POSTES) o.push({k: 'poste', x: q.x, y: q.y + 3.9, z: q.z, t: 'Ravitaillement', far: C.vie < .5 || C.mag[C.arme] + C.res[C.arme] < 20 ? 60 : 24}); if (!st.circle) for (const l of letters) if (l.o && !l.on) o.push({k: 'arme', x: l.x, y: l.y + 1.1, z: l.z, t: 'Antenne', far: 22}); for (const q of pages) if (!q.got) o.push({k: 'page', x: q.x, y: q.y + .6, z: q.z, t: 'Page du carnet', far: 16}); for (const q of loot) if (!q.got) o.push({k: 'arme', x: q.x, y: q.y + 2.1, z: q.z, t: K.FEUX[q.i].n, far: 40}); }
   return o;
 }
-export const debug = {loot, letters, POSTES, pages, lampPos, hearth, birth};
+export const debug = {poste: () => POSTES, loot, letters, POSTES, pages, lampPos, hearth, birth};

@@ -1,12 +1,14 @@
-/* Dernier Départ V17 : la partie (règles, commandes, caméra, fin) */
+/* Dernier Départ V18 : la partie (règles, commandes, caméra, fin) */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
 import * as V from './vie.js';
 import * as K from './combat.js';
+import * as DP from './depart.js';
+import * as FX from './effets.js';
 import {prog} from './kit.js';
 import {O, nom, action, enregistre, menu} from './reglages.js';
-const C = K.C;
+const C = K.C, D18 = DP.D;
 const {camera, player, embers, U, H, R, sm, vn, LX, LZ, START} = W;
 const $ = id => document.getElementById(id), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const NAMES = {pecheur: 'Yann, le pilote', hanna: 'Nell', gardien: 'L\'ingénieur', marcheur: 'Toi'};
@@ -27,7 +29,8 @@ const FOUND = ['Premier noyau. Tu maîtrises le Plasma.', 'Deuxième noyau. Tu m
 
 /* ---------- dialogues, pages, actions ---------- */
 let dlg = null, page = null, todo = [], cur = null, fade = 0, snapSoft = 0, cutD = 0;
-const game = {say, wave: (x, z, r, d) => waves.push({x, z, r, d, t: 0}), later: (t, f) => todo.push({t, f}),
+const LINES2 = [[.6, 'Une seule fusée. Quatre places.'], [4.4, 'Trouve un noyau, remplis ton sac, et monte avant les autres.']];
+const game = {say, mort: (f, par) => { if (D18.on) DP.mort(f, par); }, casse: (c, d, par) => FX.touche(c, d, par), caisse: (x, z) => { const u = Math.random(); if (u < .5) K.pose('mun', x, z); else if (u < .7) K.pose('bouc', x, z); else if (u < .85) K.pose('vie', x, z); }, tient: () => tenu.agir || keys.KeyE, wave: (x, z, r, d) => waves.push({x, z, r, d, t: 0}), later: (t, f) => todo.push({t, f}),
   talk(who, lines, cb) { dlg = {who, lines, cb, i: -1, t: 0, n: 0, v: 0}; document.body.classList.add('cine'); $('sub').style.opacity = 0; subT = 0; $('act').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); next(); },
   read(t, k) { page = 1; $('page').querySelector('p').textContent = t; $('page').querySelector('small').textContent = `Carnet de l'ingénieur, page ${k} sur 4. Clique ou E pour fermer.`; $('page').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }};
 function next() {
@@ -61,9 +64,10 @@ $('dlg').onclick = next; $('page').onclick = closePage; $('act').onclick = e => 
 /* le grand départ, avec toi à bord, ou sans toi si le temps est passé */
 let plan = 0; function envole() { plan = 0; S.decollage(); K.banish(); player.visible = false; for (const k in V.npc) V.npc[k].root.visible = k === 'marcheur'; }
 function repose() { W.decolle(-1); player.visible = true; plan = 0; V.fireLight.distance = 20; for (const k of ['pecheur', 'hanna']) V.npc[k].root.visible = true; }
+const DIT2 = [[.5, 'Portes fermées. Accroche-toi.'], [2, 'Trois…'], [3, 'Deux…'], [4, 'Un…'], [5, 'Décollage !'], [12.5, 'La ville disparaît sous les nuages.'], [18.6, '« Ici Aube. Je vous vois arriver ! »']], RATE2 = [[.5, 'L\'heure a sonné. Les portes se ferment.'], [5, 'La dernière fusée part. Sans toi.']];
 const DIT = [[.5, 'Les trois noyaux sont en place.'], [2, 'Trois…'], [3, 'Deux…'], [4, 'Un…'], [5, 'Décollage !'], [12.5, 'La ville disparaît sous les nuages.'], [18.6, '« Ici Aube. Je vous vois arriver ! »']], RATE = [[.5, 'Le Roi Ferraille a forcé le départ.'], [5, 'La dernière fusée part. Sans toi.']];
 function depart(t, dt) {
-  W.decolle(t); for (const [a, s] of lit ? DIT : RATE) if (t >= a && t - dt < a) say(s, 3.6); const h = W.envol.h, f = W.envol.f, y0 = H(LX, LZ), p = t < 11.6 ? 1 : t < 18 ? 2 : 3;
+  W.decolle(t); for (const [a, s] of D18.on ? lit ? DIT2 : RATE2 : lit ? DIT : RATE) if (t >= a && t - dt < a) say(s, 3.6); const h = W.envol.h, f = W.envol.f, y0 = H(LX, LZ), p = t < 11.6 ? 1 : t < 18 ? 2 : 3;
   W.horloge(lit ? 'DERNIER DÉPART' : 'TROP TARD', t < 2 ? '4' : t < 3 ? '3' : t < 4 ? '2' : t < 5 ? '1' : 'DÉCOLLAGE', '#ff7a4a'); V.fireLight.distance = 170; V.fireLight.position.set(LX, y0 + 3 + h * .6, LZ + 9); V.fireLight.intensity = 1100 * f * (.85 + .15 * W.vn(T * 13, 2)) / (1 + h * .03);
   if (p === 1) { const a = .06 - t * .008; cam.set(LX + Math.sin(a) * 60, 0, LZ + Math.cos(a) * 60); cam.y = H(cam.x, cam.z) + 2.2; tv.set(LX - 2, y0 + 23 + h * .96, LZ); }
   else if (p === 2) { const u = t - 11.6; cam.set(LX + 46 - u, y0 + h + 62 - u * 2.4, LZ - 52 + u); tv.set(LX, y0 + h + 17, LZ + 3); }
@@ -72,25 +76,36 @@ function depart(t, dt) {
 }
 function light() { lit = 1; litT = 0; st = 0; state = 'ending'; document.body.classList.add('cine'); envole(); $('ship').style.opacity = $('feu').style.opacity = 0; $('goal').textContent = ''; $('act').hidden = $('cmd').hidden = true; }
 
-function reset() {
+function reset(joue) {
+  DP.arrete(); FX.reset(game); mortD = false; rel = null; const dep = joue && jeuM === 'depart'; document.body.classList.toggle('dep', dep);
   dlg = page = cur = null; todo = []; fade = 0; $('dlg').hidden = $('page').hidden = $('act').hidden = $('tuto').hidden = $('boss').hidden = true; tuto = null; goal = shot = null; stick = -1; map = false; $('carte').hidden = true; for (const k in seen) delete seen[k]; $('ship').hidden = !K.MODE.navire; $('feu').style.opacity = 1; V.reset();
-  gt = n = lit = litT = st = warned = 0; hint = -9; waves = []; free = false; LINES.forEach(l => l.done = 0); W.clearReveal();
+  gt = n = lit = litT = st = warned = 0; hint = -9; waves = []; free = false; LINES.forEach(l => l.done = 0); LINES2.forEach(l => l.done = 0); W.clearReveal();
   player.position.set(START.x, H(START.x, START.z), START.z); player.rotation.y = Math.PI; yaw = 0; pitch = .08; speed = 0; glis = null; elan = vrille = 0; saut2 = false; relache();
   repose(); V.npc.gardien.root.visible = false; W.horloge('DERNIER DÉPART', 'CE SOIR'); U.uStorm.value = .15; air = vy = airP = 0; W.setLamp(0, 0);
   document.querySelectorAll('#embers span').forEach(s => s.classList.remove('on')); $('ship').classList.remove('warn'); $('ship').style.opacity = 1; $('shipbar').style.width = '0%';
+  if (dep) { V.libere(); const s = DP.commence(game); player.position.set(s.x, H(s.x, s.z), s.z); player.rotation.y = s.ry; yaw = s.ry - Math.PI; h0 = [.1, .55, .95, 1.5][Math.random() * 4 | 0]; W.heure.but = h0; }
 }
+let mortD = false, rel = null, h0 = 0;
 function start() {
-  S.init(); reset(); state = 'intro'; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('cmd').hidden = true; document.body.classList.add('cine'); W.cut();
+  S.init(); reset(true); state = 'intro'; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('cmd').hidden = true; document.body.classList.add('cine'); W.cut();
 }
-function play() { state = 'play'; $('mk').hidden = $('carteB').hidden = false; document.body.classList.remove('cine'); $('cmd').hidden = !!lit; if (!free && !lit) game.later(.9, tutoStart); }
+function play() { state = 'play'; $('mk').hidden = $('carteB').hidden = false; document.body.classList.remove('cine'); $('cmd').hidden = !!lit; if (!free && !lit && !D18.on) game.later(.9, tutoStart); }
 function finish(win) {
   state = 'end'; document.body.classList.remove('cine'); $('sub').style.opacity = 0; subT = 0; if (document.pointerLockElement) document.exitPointerLock();
+  if (D18.on) { bilan(); return; }
   if (win && (best === null || gt < best)) best = gt;
   $('endT').textContent = win ? 'Vous êtes partis' : 'Elle est partie sans toi';
   $('endP').textContent = win ? "La Terre s'éloigne. Dans la radio, une petite voix compte les minutes avant votre arrivée. L'aventure continue sur Aube." : 'Le Roi Ferraille a volé ta place. Recharge, et pars avant lui.';
   $('endS').textContent = win ? `Départ réussi en ${fmt(gt)}. Meilleur temps : ${fmt(best)}.` : ''; $('walk').hidden = !win; $('again').className = win ? 'alt' : '';
   $('end').hidden = false; $('mk').hidden = $('carteB').hidden = $('hud').hidden = $('act').hidden = $('cmd').hidden = $('tuto').hidden = $('boss').hidden = true;
 }
+/* la fin d'une partie du mode Départ, puis la planque */
+function bilan() {
+  const b = DP.bilan(); $('endT').textContent = b.titre; $('endP').textContent = b.texte; $('endS').textContent = b.detail; $('endO').replaceChildren(...b.objets.map(([n, v]) => { const e = document.createElement('p'), i = document.createElement('i'); e.textContent = n; i.textContent = v; e.append(i); return e; })); $('endG').hidden = !b.gain; $('endG').textContent = `+ ${b.gain} ferraille`; $('walk').hidden = true; $('plB2').hidden = false; $('again').className = '';
+  $('end').hidden = false; $('mk').hidden = $('carteB').hidden = $('hud').hidden = $('act').hidden = $('cmd').hidden = $('tuto').hidden = $('boss').hidden = true; planque();
+}
+function planque() { $('plF').textContent = DP.P.f; $('plR').textContent = DP.P.parties ? `${DP.P.departs} départ${DP.P.departs > 1 ? 's' : ''} réussi${DP.P.departs > 1 ? 's' : ''} sur ${DP.P.parties}. Meilleur butin : ${DP.P.record}.` : 'Réussis un départ pour garder ton butin.'; $('plL').replaceChildren(...Object.entries(DP.AME).map(([k, a]) => { const n = DP.P.a[k] || 0, e = document.createElement('div'), b = document.createElement('button'), t = document.createElement('div'), h = document.createElement('b'), p = document.createElement('small'), q = document.createElement('span'); h.textContent = a.n; p.textContent = a.d; for (let i = 0; i < a.max; i++) { const o = document.createElement('i'); if (i < n) o.className = 'on'; q.append(o); } t.append(h, p, q); const v = a.il && !DP.P.a[a.il]; b.textContent = n >= a.max ? 'Acquis' : v ? 'Verrouillé' : DP.prix(k); b.disabled = n >= a.max || !!v || DP.P.f < DP.prix(k); b.onclick = () => { if (DP.achete(k)) { S.init(); S.coffre(); planque(); } }; e.append(t, b); return e; })); }
+for (const b of ['plB', 'plB2']) $(b).onclick = e => { planque(); $('planque').hidden = false; e.currentTarget.blur(); }; $('plX').onclick = () => { $('planque').hidden = true; };
 $('play').onclick = $('again').onclick = start;
 $('walk').onclick = () => { free = true; repose(); V.finale(); W.horloge('DERNIER DÉPART', 'À BORD'); $('end').hidden = true; player.position.set(-.4, 0, LZ + 16); player.position.y = H(-.4, LZ + 16); player.rotation.y = Math.PI; yaw = 0; pitch = .1; W.cut(); snap(); play(); say('La fusée attend encore. Fais tes adieux à la ville.', 5); };
 $('snd').onclick = e => { $('snd').classList.toggle('off', S.toggle()); e.currentTarget.blur(); };
@@ -98,7 +113,7 @@ $('snd').onclick = e => { $('snd').classList.toggle('off', S.toggle()); e.curren
 /* ---------- commandes ---------- */
 const tenu = {}, TAP = {
   sauter: () => jump(), glisser: () => glisse(), recharger: () => { if (free_()) K.recharge(); }, agir: () => use(), esquiver: () => roll(), bouclier: () => { if (free_()) K.guard(true); }, p1: () => pouvoir(0), p2: () => pouvoir(1), p3: () => pouvoir(2), suivante: () => arme(1), carte: () => showMap(!map), aide: () => showHelp(!help),
-  tirer: () => { if (page) closePage(); else if (dlg) next(); else if (free_()) { C.gach = C.neuf = true; } }, viser: () => { if (O.bascule) C.veut = !C.veut; else C.veut = true; }};
+  grenade: () => { if (!free_() || C.down) return; if (C.gren > 0) { C.gren--; C.lift = 1; FX.lance(tv2.copy(player.position).setY(player.position.y + 1.6).addScaledVector(mireD, .6), mireD); } else say('Plus de grenades.', 1.6); }, tirer: () => { if (page) closePage(); else if (dlg) next(); else if (free_()) { C.gach = C.neuf = true; } }, viser: () => { if (O.bascule) C.veut = !C.veut; else C.veut = true; }};
 for (let i = 0; i < 5; i++) TAP['a' + (i + 1)] = () => { if (free_()) prend(i); };
 const LACHE = {tirer: () => { C.gach = false; }, viser: () => { if (!O.bascule) C.veut = false; }, bouclier: () => K.guard(false)};
 const pouvoir = i => { if (!free_()) return; if (C.dons <= i) return; if (C.souffle < K.DONS[i].cost) essouffle(); K.don(i); };
@@ -117,7 +132,7 @@ addEventListener('mousemove', e => { if (state === 'play' && !dlg && !page && !h
 document.addEventListener('pointerlockchange', () => { const v = document.pointerLockElement === cv; if (pris && !v && state === 'play' && !dlg && !page && !map && !help && !shot && !fade && !menu.ouvert) { ouvertA = performance.now(); menu.ouvre('souris', true); } pris = v; if (v) refus = -99; }); document.addEventListener('pointerlockerror', () => { refus++; });
 document.addEventListener('fullscreenchange', () => { try { document.fullscreenElement ? navigator.keyboard?.lock?.(['ControlLeft', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyN', 'Tab'])?.catch?.(() => {}) : navigator.keyboard?.unlock?.(); } catch (e) {} });
 /* W.avance fait glisser le héros le long des obstacles sans jamais les traverser */
-const sol = () => { const x = player.position.x, z = player.position.z; return W.desert(x, z) > .5 ? 'sable' : W.road(x, z) < 1.3 || W.colliders.some(c => c.hx > 3 && W.gap(c, x, z) < 1.5) || Math.hypot(x - LX, z - LZ) < 13 ? 'beton' : 'herbe'; };
+const sol = () => { const x = player.position.x, z = player.position.z; return W.desert(x, z) > .5 ? 'sable' : W.road(x, z) < 1.3 || W.pres(x, z, 1.5).some(c => c.hx > 3 && W.gap(c, x, z) < 1.5) || Math.hypot(x - LX, z - LZ) < 13 ? 'beton' : 'herbe'; };
 let air = 0, vy = 0, airP = 0, top = 0, saut2 = false, vrille = 0, glis = null, elan = 0, glisT = 0, veutG = 0, hautC = 1.62, recup = 0;
 /* saut, puis second saut en l'air, poussé par le réacteur dorsal */
 function jump() { if (page) closePage(); else if (dlg) next(); else if (free_() && C.dash <= 0 && !C.down) {
@@ -160,6 +175,7 @@ const hv = V3(0, 0, 0), hw = V3(0, 0, 0), tv2 = V3(0, 0, 0), headOf = (p, o) => 
 let goal = null, goalT = 0, shot = null, stick = -1; const seen = {};
 const HINT = {yona: 'Yann attend près de sa navette écrasée. Suis le repère orange.', lampe: 'La radio de la navette est à côté de Yann.', navette: 'Les pillards ont entendu la radio. Protège Yann.', hanna: 'Va parler à Nell, devant le diner en ruine.', ombres: 'Élimine tous les pillards autour du diner, puis reparle à Nell.', merci: 'Le diner est libre. Reparle à Nell.', foyer: 'La grande vanne est au fond du diner. Entre par le damier.', cercle: 'Oriente les trois antennes qui clignotent vers le ciel.', defense: 'Élimine les machines pour libérer le noyau.', etincelle: 'Marche jusqu\'au noyau pour le prendre.', monte: 'Remonte l\'avenue jusqu\'à la fusée, au nord.', nuit: 'Tire sur sa tête et reste en mouvement. Glisse quand il tire.', gardien: 'L\'ingénieur est au pied de la fusée.', phare: 'Approche-toi de la porte de la fusée.'};
 function objective(near) {
+  if (D18.on) return DP.objectif(player.position);
   const s = V.st, P = W.SPOTS, pp = player.position, D = V.debug, g = (k, t, x, z, h = 2.2) => ({k, t, x, z, y: H(x, z) + h}), at = (k, t, q, h) => g(k, t, q.x, q.z, h), r = V.npc;
   /* pendant un combat, le repère montre l'ennemi le plus proche */
   const chasse = (k, t, zone, q) => { let b = null, m = 1e9; for (const f of K.foes) if (f.live && !f.dying && f.zone === zone) { const d = Math.hypot(f.x - pp.x, f.z - pp.z); if (d < m) { m = d; b = f; } } const e = b && Math.hypot(q.x - pp.x, q.z - pp.z) < 45 ? b : q; return g(k, `${t} (${K.alive(zone)})`, e.x, e.z, 2.5); };
@@ -183,11 +199,11 @@ function mark(x, y, z, t, cls, main) {
 function guide(dt, near, on) {
   const old = goal && goal.k; goal = lit || state !== 'play' ? null : objective(near); pn = 0; beam.visible = !!goal && !C.lock; const pp = player.position;
   if (goal) {
-    if (goal.k !== old) { goalT = 0; if (['foyer', 'monte'].includes(goal.k) && !C.lock) show(goal); } else if (on && (goalT += dt) > 55 && C.hunt < .1 && subT <= 0) { goalT = 0; say(HINT[goal.k], 6); }
-    const gt = C.lock ? 'Apprends à te défendre' : goal.t; if ($('goal').textContent !== gt) $('goal').textContent = gt; const d = Math.hypot(goal.x - pp.x, goal.z - pp.z); beam.position.set(goal.x, H(goal.x, goal.z) + .4, goal.z); beam.material.uniforms.uA.value = ['nuit', 'ombres', 'defense', 'navette'].includes(goal.k) || shot ? 0 : W.sm(14, 40, d) * .5;
+    if (goal.k !== old) { goalT = 0; if (['foyer', 'monte'].includes(goal.k) && !C.lock && !D18.on) show(goal); } else if (on && (goalT += dt) > 55 && C.hunt < .1 && subT <= 0) { goalT = 0; if (HINT[goal.k] && !D18.on) say(HINT[goal.k], 6); }
+    const gt = C.lock ? 'Apprends à te défendre' : goal.t; if ($('goal').textContent !== gt) $('goal').textContent = gt; const d = Math.hypot(goal.x - pp.x, goal.z - pp.z); beam.position.set(goal.x, H(goal.x, goal.z) + .4, goal.z); beam.material.uniforms.uA.value = ['nuit', 'ombres', 'defense', 'navette', 'garde', 'chasse'].includes(goal.k) || shot ? 0 : W.sm(14, 40, d) * .5;
     if (on && !C.lock && goal.k !== 'nuit') mark(goal.x, goal.y, goal.z, d > 4 ? `${goal.t}  ${Math.round(d)} m` : goal.t, 'but', true);
   }
-  if (on && !C.lock) for (const p of V.points(lit)) { const d = Math.hypot(p.x - pp.x, p.z - pp.z); if (d < p.far && !(goal && Math.hypot(goal.x - p.x, goal.z - p.z) < 1)) mark(p.x, p.y, p.z, p.t, p.k + (p.w ? ' veut' : '')); }
+  if (on && !C.lock) for (const p of D18.on ? [...DP.points(pp), ...V.points(lit)] : V.points(lit)) { const d = Math.hypot(p.x - pp.x, p.z - pp.z); if (d < p.far && !(goal && Math.hypot(goal.x - p.x, goal.z - p.z) < 1)) mark(p.x, p.y, p.z, p.t, p.k + (p.w ? ' veut' : '')); }
   for (let i = pn; i < pool.length; i++) pool[i].hidden = true;
   return goal ? V3(goal.x, 0, goal.z) : null;
 }
@@ -195,24 +211,26 @@ function guide(dt, near, on) {
 function show(g) { if (g.k !== 'etincelle' && seen[g.k]) return; seen[g.k] = 1; const pp = player.position, dx = pp.x - g.x, dz = pp.z - g.z, l = Math.hypot(dx, dz) || 1, a = g.k === 'foyer' ? -Math.PI / 2 : Math.atan2(dx, dz), D = g.k === 'foyer' ? 6 : g.k === 'monte' ? 26 : 7.5; shot = {t: 0, x: g.x, y: g.y - .6, z: g.z, cx: g.x + Math.sin(a) * D, cz: g.z + Math.cos(a) * D, h: g.k === 'foyer' ? 2.2 : g.k === 'monte' ? 9 : 3.2}; shot.cy = Math.max(H(shot.cx, shot.cz) + 1.6, H(g.x, g.z) + shot.h); document.body.classList.add('cine'); }
 
 /* ---------- la carte ---------- */
-let mapBg = null; const MS = 216, MC = i => (i + .5) / 150 * MS - MS / 2, mapXY = (x, z, S) => [(x / MS + .5) * S, (z / MS + .5) * S];
+let mapBg = null; const MS = 440, MC = i => (i + .5) / 220 * MS - MS / 2, mapXY = (x, z, S) => [(x / MS + .5) * S, (z / MS + .5) * S];
 function drawMap() {
-  const c = $('carteC'), S = 600, g = c.getContext('2d'); c.width = c.height = S; if (!mapBg) { mapBg = new Float32Array(150 * 150 * 2); for (let j = 0; j < 150; j++) for (let i = 0; i < 150; i++) { const x = MC(i), z = MC(j); mapBg[(j * 150 + i) * 2] = H(x, z); mapBg[(j * 150 + i) * 2 + 1] = W.pathD(x, z); } }
-  const im = new ImageData(150, 150); for (let j = 0; j < 150; j++) for (let i = 0; i < 150; i++) { const k = j * 150 + i, h = mapBg[k * 2], l = W.litAt(MC(i), MC(j)), sh = i ? Math.max(-.3, Math.min(.3, (h - mapBg[(k - 1) * 2]) * .5)) : 0; let q = h < .2 ? [62, 150, 190] : h < 1.1 ? [226, 205, 150] : W.desert(MC(i), MC(j)) > .5 ? [206, 142, 84] : W.wood(MC(i), MC(j)) > .4 ? [40, 92, 62] : [92, 128, 66]; if (h >= .2 && mapBg[k * 2 + 1] < 1.3) q = W.road(MC(i), MC(j)) < 1.3 ? [92, 92, 100] : [214, 178, 118]; const f = h < .2 ? 1 + Math.max(-.4, h * .12) : 1 + sh; for (let a = 0; a < 3; a++) im.data[k * 4 + a] = q[a] * f * (h < .2 ? 1 : .62 + .38 * l); im.data[k * 4 + 3] = 255; }
-  const t = document.createElement('canvas'); t.width = t.height = 150; t.getContext('2d').putImageData(im, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, S, S); g.textAlign = 'center'; g.lineJoin = 'round';
-  const pt = (x, z, col, r, txt, dy = -16) => { const [a, b] = mapXY(x, z, S); g.fillStyle = col; g.strokeStyle = '#08101d'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, r, 0, 7); g.stroke(); g.fill(); if (txt) { g.font = '600 21px Inter,sans-serif'; g.lineWidth = 5; g.strokeText(txt, a, b + dy); g.fillStyle = '#fdf3e2'; g.fillText(txt, a, b + dy); } };
+  const c = $('carteC'), S = 600, g = c.getContext('2d'); c.width = c.height = S; if (!mapBg) { mapBg = new Float32Array(220 * 220 * 2); for (let j = 0; j < 220; j++) for (let i = 0; i < 220; i++) { const x = MC(i), z = MC(j); mapBg[(j * 220 + i) * 2] = H(x, z); mapBg[(j * 220 + i) * 2 + 1] = W.pathD(x, z); } }
+  const im = new ImageData(220, 220); for (let j = 0; j < 220; j++) for (let i = 0; i < 220; i++) { const k = j * 220 + i, h = mapBg[k * 2], l = W.litAt(MC(i), MC(j)), sh = i ? Math.max(-.3, Math.min(.3, (h - mapBg[(k - 1) * 2]) * .5)) : 0; let q = h < .2 ? [62, 220, 190] : h < 1.1 ? [226, 205, 220] : W.desert(MC(i), MC(j)) > .5 ? [206, 142, 84] : W.wood(MC(i), MC(j)) > .4 ? [40, 92, 62] : [92, 128, 66]; if (h >= .2 && mapBg[k * 2 + 1] < 1.3) q = W.road(MC(i), MC(j)) < 1.3 ? [92, 92, 100] : [214, 178, 118]; const f = h < .2 ? 1 + Math.max(-.4, h * .12) : 1 + sh; for (let a = 0; a < 3; a++) im.data[k * 4 + a] = q[a] * f * (h < .2 ? 1 : D18.on ? .92 : .5 + .5 * l); im.data[k * 4 + 3] = 255; }
+  const t = document.createElement('canvas'); t.width = t.height = 220; t.getContext('2d').putImageData(im, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, S, S); g.textAlign = 'center'; g.lineJoin = 'round';
+  const pt = (x, z, col, r, txt, dy = -16) => { const [a, b] = mapXY(x, z, S); g.fillStyle = col; g.strokeStyle = '#08101d'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, r, 0, 7); g.stroke(); g.fill(); if (txt) { g.font = '600 17px Inter,sans-serif'; g.lineWidth = 5; g.strokeText(txt, a, b + dy); g.fillStyle = '#fdf3e2'; g.fillText(txt, a, b + dy); } };
   g.fillStyle = 'rgba(38,32,34,.85)'; for (const c of W.colliders) if (c.hx > 3) { const [a, b] = mapXY(c.x, c.z, S); g.save(); g.translate(a, b); g.rotate(-Math.atan2(c.s, c.c)); g.fillRect(-c.hx / MS * S, -c.hz / MS * S, 2 * c.hx / MS * S, 2 * c.hz / MS * S); g.restore(); }
-  for (const f of V.debug.POSTES) pt(f.x, f.z, f.on ? '#5fe8ff' : '#4d6a78', f.on ? 8 : 6); const P = W.SPOTS; pt(W.GROVE.x, W.GROVE.z, '#8fe0c8', 6, 'Cimetière des colosses'); ['Navette', 'Diner', 'Cercle'].forEach((t, i) => pt(P[i].x, P[i].z, embers[i].state === 2 ? '#ffd27d' : '#9fd0ff', 9, t)); pt(LX, LZ, lit ? '#ffe3a4' : '#e9e2d6', 11, 'Fusée', 34);
+  for (const f of V.debug.POSTES) pt(f.x, f.z, f.on ? '#8ff0c8' : '#5a7a70', f.on ? 6 : 4); const P = W.SPOTS; if (D18.on) { DP.carte(pt); pt(LX, LZ, '#fff3df', 11, 'Fusée', 34); } else { pt(W.GROVE.x, W.GROVE.z, '#8fe0c8', 6, 'Cimetière des colosses'); ['Navette', 'Diner', 'Cercle'].forEach((t, i) => pt(P[i].x, P[i].z, embers[i].state === 2 ? '#ffd27d' : '#9fd0ff', 9, t)); pt(LX, LZ, lit ? '#ffe3a4' : '#e9e2d6', 11, 'Fusée', 34); for (const l of W.LIEUX) pt(l.x, l.z, '#8d98a0', 4, l.n); }
   if (goal) { const [a, b] = mapXY(goal.x, goal.z, S); g.strokeStyle = '#ffc766'; g.lineWidth = 4; g.beginPath(); g.arc(a, b, 19, 0, 7); g.stroke(); }
   const [a, b] = mapXY(player.position.x, player.position.z, S); g.save(); g.translate(a, b); g.rotate(Math.PI - player.rotation.y); g.fillStyle = '#fff'; g.strokeStyle = '#08101d'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -15); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.stroke(); g.fill(); g.restore();
-  $('carteT').textContent = goal ? goal.t : ''; $('carteS').textContent = `Noyaux ${n} sur 3, pages ${V.st.pages} sur 4. La flèche blanche, c'est toi. Le cercle orange, c'est là qu'il faut aller. Les points bleus sont les postes de ravitaillement.`;
+  $('carteT').textContent = goal ? goal.t : ''; $('carteS').textContent = D18.on ? 'La flèche blanche, c\'est toi. En bleu, les noyaux. En rouge, une capsule. En orange, un rival qui a un noyau. Les petits points verts redonnent vie et munitions.' : `Noyaux ${n} sur 3, pages ${V.st.pages} sur 4. La flèche blanche, c'est toi. Le cercle orange, c'est là qu'il faut aller. Les points bleus sont les postes de ravitaillement.`;
 }
 const showMap = v => { if (v && (state !== 'play' || dlg || page)) return; map = v; $('carte').hidden = !v; if (v) { drawMap(); if (document.pointerLockElement) document.exitPointerLock(); } }; let map = false;
 $('carteB').onclick = e => { showMap(!map); e.currentTarget.blur(); }; $('carte').onclick = () => showMap(false);
 /* deux façons de jouer */
 let mode = 'paisible'; try { mode = localStorage.getItem('phare-mode') === 'aventure' ? 'aventure' : 'paisible'; } catch (e) {}
-function setMode(k) { mode = k; Object.assign(K.MODE, K.MODES[k]); for (const q of ['paisible', 'aventure']) $('m-' + q).setAttribute('aria-pressed', q === k); $('modeT').textContent = k === 'paisible' ? 'Les ennemis visent moins bien et la fusée t\'attend.' : 'Les ennemis tirent mieux et la fusée part dans quinze minutes.'; try { localStorage.setItem('phare-mode', k); } catch (e) {} }
-for (const q of ['paisible', 'aventure']) $('m-' + q).onclick = () => setMode(q); setMode(mode);
+let jeuM = 'depart'; try { jeuM = localStorage.getItem('depart-jeu') === 'histoire' ? 'histoire' : 'depart'; } catch (e) {}
+function setJeu(k) { jeuM = k; for (const q of ['depart', 'histoire']) $('j-' + q).setAttribute('aria-pressed', q === k); $('plB').hidden = k !== 'depart'; $('jeuT').textContent = k === 'depart' ? 'Onze minutes, quatre places, sept rivaux. Trouve un noyau, remplis ton sac et monte à bord. Si tu rates le départ, tu perds tout.' : 'L\'aventure de Yann, de Nell et du Roi Ferraille. Trois noyaux à réunir, puis le grand départ.'; setMode(mode); try { localStorage.setItem('depart-jeu', k); } catch (e) {} }
+function setMode(k) { mode = k; Object.assign(K.MODE, K.MODES[k]); for (const q of ['paisible', 'aventure']) $('m-' + q).setAttribute('aria-pressed', q === k); $('modeT').textContent = jeuM === 'depart' ? k === 'paisible' ? 'Ennemis plus doux, et une seconde chance si tu tombes.' : 'Ennemis redoutables, une seule vie.' : k === 'paisible' ? 'Les ennemis visent moins bien et la fusée t\'attend.' : 'Les ennemis tirent mieux et la fusée part dans quinze minutes.'; try { localStorage.setItem('phare-mode', k); } catch (e) {} }
+for (const q of ['paisible', 'aventure']) $('m-' + q).onclick = () => setMode(q); for (const q of ['depart', 'histoire']) $('j-' + q).onclick = () => setJeu(q); setJeu(jeuM);
 
 /* qualité d'image : automatique, ou au choix */
 const QUAL = {auto: ['Auto', 0], ultra: ['Ultra', 0], haute: ['Haute', 2], fluide: ['Fluide', 3]}; const bureau = window.bureau || null; if (bureau) QUAL.extreme = ['Extrême', -1]; let qual = 'auto'; try { qual = QUAL[localStorage.getItem('phare-image')] ? localStorage.getItem('phare-image') : 'auto'; } catch (e) {}
@@ -228,7 +246,7 @@ export function update(dt) {
   const storm = U.uStorm.value, gust = .7 + .5 * Math.max(0, Math.sin(T * .37)) + .18 * Math.sin(T * 1.9), pp = player.position;
   const flash = 0;
 
-  if (state === 'intro') { for (const l of LINES) if (!l.done && st > l[0]) { l.done = 1; say(l[1], 3.6); } if (st >= INTRO) play(); }
+  if (state === 'intro') { for (const l of D18.on ? LINES2 : LINES) if (!l.done && st > l[0]) { l.done = 1; say(l[1], 3.6); } if (st >= INTRO) play(); }
   // marche
   let want = 0;
   const busy = !!(dlg || page || help || map || shot || fade > 0); glisT = Math.max(0, glisT - dt); veutG = Math.max(0, veutG - dt); vrille = Math.max(0, vrille - dt / .5); if (busy) { glis = null; C.gach = false; } C.vite = speed; let legs = 0, back = false; if (state === 'play') { $('cmd').hidden = busy || !!lit; }
@@ -239,7 +257,7 @@ export function update(dt) {
     const on = (a, b) => tenu[a] || keys[b] ? 1 : 0, ix = on('droite', 'ArrowRight') - on('gauche', 'ArrowLeft'), iz = on('avancer', 'ArrowUp') - on('reculer', 'ArrowDown'), il = Math.min(1, Math.hypot(ix, iz)), gun = C.arme < 4;
     const vise = C.visee > .3 || C.gach || C.feuT < .5, run = tenu.courir && iz > 0 && !vise && C.rech <= 0, acc = tenu.glisser && !glis && air <= 0, m = C.visee > .05 || C.gach || C.feuT < 1.8 || C.hunt > .15 || C.rech > 0 ? 1 : 0; C.montre = (C.montre || 0) + (m - (C.montre || 0)) * Math.min(1, dt * (m ? 16 : 5)); const cap = yaw + Math.PI;
     if (il > .08) {
-      const a = Math.atan2(ix, iz), dx = -Math.sin(yaw) * Math.cos(a) + Math.cos(yaw) * Math.sin(a), dz = -Math.cos(yaw) * Math.cos(a) - Math.sin(yaw) * Math.sin(a); want = (run ? 8.6 : acc ? 2.7 : 5.6) * (C.guard > .3 ? .45 : 1) * (C.atk ? .35 : 1) * (1 - .38 * C.visee); idle = 0; moveX = dx; moveZ = dz;
+      const a = Math.atan2(ix, iz), dx = -Math.sin(yaw) * Math.cos(a) + Math.cos(yaw) * Math.sin(a), dz = -Math.cos(yaw) * Math.cos(a) - Math.sin(yaw) * Math.sin(a); want = (run ? 8.6 : acc ? 2.7 : 5.6) * (C.vit || 1) * (C.guard > .3 ? .45 : 1) * (C.atk ? .35 : 1) * (1 - .38 * C.visee); idle = 0; moveX = dx; moveZ = dz;
     }
     elan = air > 0 ? elan * Math.exp(-dt * .9) : elan * Math.exp(-dt * 7); if (veutG > 0 && air <= 0) { veutG = 0; glisse(); }
     if (glis) { const e = 1.2, p = (H(pp.x, pp.z) - H(pp.x + glis.x * e, pp.z + glis.z * e)) / e; glis.t += dt; glis.v += (p * 16 - (tenu.glisser ? 5.6 : 9) - (glis.t > .9 ? 3 : 0)) * dt; const l = Math.hypot(moveX, moveZ); if (l > .1) { glis.x += (moveX - glis.x) * dt * 1.6; glis.z += (moveZ - glis.z) * dt * 1.6; const n = Math.hypot(glis.x, glis.z) || 1; glis.x /= n; glis.z /= n; } const s = glis.v * dt, fait = bouge(glis.x * s, glis.z * s); if (Math.random() < dt * 14) W.dust(pp.x, pp.z); if (glis.v < 4.2 || fait < s * .25 || glis.t > 3 || (!tenu.glisser && glis.t > .45)) { glis = null; glisT = .25; } want = Math.max(want, 5); }
@@ -253,7 +271,7 @@ export function update(dt) {
   if (air <= 0 && speed > .8 && !glis && Math.floor(ph * 2 + .3) !== lastStep) { lastStep = Math.floor(ph * 2 + .3); S.step(speed > 7, sol()); }
   const r = player.rotation.y, wx = .16 * U.uWind.value, wz = .05 * U.uWind.value; lean.lerp(tv.set(wx * Math.cos(r) - wz * Math.sin(r), wx * Math.sin(r) + wz * Math.cos(r) - speed * .012, 0), 1 - Math.exp(-dt * 5));
   W.pose(ph, speed, lean, T, n, state === 'ending' || state === 'end' ? .6 : 1, {...K.look(), legs, back, pit: state === 'play' ? pitch : 0, glisse: !!glis, accroupi: state === 'play' && !busy && tenu.glisser && !glis && air <= 0, vrille}); V.npc.marcheur.live(dt, dlg ? headOf(V.npc[dlg.who], hv) : null); U.uPl.value.copy(pp).y += 1;
-  V.update(dt, T, pp, n, state, lit, dlg ? dlg.who : page || help || map || shot ? 'page' : false); K.update(dt, T, pp, player.rotation.y, state === 'play' && !busy, V.st.dist, game); if (C.face !== null) player.rotation.y = lerpAng(player.rotation.y, C.face, 1);
+  V.update(dt, T, pp, n, state, lit, dlg ? dlg.who : page || help || map || shot ? 'page' : false); K.update(dt, T, pp, player.rotation.y, state === 'play' && !busy, V.st.dist, game); DP.update(dt, T, pp, state === 'play' && !busy); if (!busy) FX.update(dt, T, V.fireLight); if (state === 'play') player.visible = !(C.visee > .6 && K.FEUX[C.arme]?.lunette); if (C.face !== null) player.rotation.y = lerpAng(player.rotation.y, C.face, 1);
   { const run = todo; todo = []; for (const q of run) if (dlg || page || help || map || shot || (q.t -= dt) > 0) todo.push(q); else q.f(); }
 
   // la flamme laisse sa lumière derrière elle
@@ -272,20 +290,21 @@ export function update(dt) {
 
   // fusée
   const dl = Math.hypot(pp.x - LX, pp.z - LZ);
-  if (state === 'play' && !lit && !busy && dl < 12.5 && n < 3) { if (gt - hint > 7) { hint = gt; say(`Il te manque encore ${3 - n} noyau${n < 2 ? 'x' : ''}.`, 4); } }
+  if (state === 'play' && !lit && !busy && dl < 12.5 && n < 3 && !D18.on) { if (gt - hint > 7) { hint = gt; say(`Il te manque encore ${3 - n} noyau${n < 2 ? 'x' : ''}.`, 4); } }
   if (lit) { litT += dt; W.setLamp(smooth(Math.min(1, Math.max(0, litT - .8) / 2.6)), 1); if (litT > 1.6 && litT - dt <= 1.6) waves.push({x: LX, z: LZ, r: 175, d: 9, t: 0}); }
   else { W.setLamp(0, n === 3 ? 1 : 0); }
   /* le jour avance avec l'aventure : jungle au soleil, désert au couchant, néons la nuit */
-  W.heure.but = lit || state === 'ending' ? 2 : [0, .55, 1, 2][n];
+  W.heure.but = D18.on ? lit ? 2 : Math.max(h0, 2 - Math.max(0, D18.t - 60) / 300) : lit || state === 'ending' ? 2 : [0, .55, 1, 2][n];
 
   // agir
   if (state === 'play' && !busy) {
-    cur = n === 3 && V.st.keeper === 2 && !lit && dl < 13.5 ? {label: 'Monter dans la fusée', act: light} : V.action(pp, game, lit); const a = $('act'); if (!cur === !a.hidden) a.hidden = !cur; if (cur) a.querySelector('span').textContent = cur.label;
+    cur = D18.on ? DP.action(pp) : n === 3 && V.st.keeper === 2 && !lit && dl < 13.5 ? {label: 'Monter dans la fusée', act: light} : V.action(pp, game, lit); const a = $('act'); if (!cur === !a.hidden) a.hidden = !cur; if (cur) { const s = a.querySelector('span'); if (s.textContent !== cur.label) s.textContent = cur.label; a.style.setProperty('--k', cur.k || 0); }
   } else if (!$('act').hidden) $('act').hidden = true;
-  hud(); $('froid').style.opacity = state === 'play' ? Math.max(C.hurt * .9, C.hunt * .3, (1 - C.vie) * .5 - .15) : 0;
-  if (state === 'play' && C.vie <= .02 && !fade) { fade = 2.6; say('Tu es tombé. Retour au dernier poste.', 5); $('fade').style.transitionDuration = '.7s'; $('fade').style.opacity = 1; C.down = 1; C.guardOn = false; }
-  if (fade > 0) { const f = fade; fade = Math.max(0, fade - dt); if (f > 1.3 && fade <= 1.3) { const s = V.st.safe; pp.set(s.x, H(s.x, s.z), s.z); snap(); W.cut(); C.vie = 1; C.bouc = .5; C.souffle = 1; K.remplir(.4); for (const q of K.foes) if (q.live && q.kind !== 'roi' && Math.hypot(q.x - pp.x, q.z - pp.z) < 16) q.dying = .01; $('fade').style.opacity = 0; } if (!fade) C.down = 0; }
-  if (state === 'play' && !lit && !busy) {
+  hud(); if (D18.on && state === 'play') DP.hud(); $('froid').style.opacity = state === 'play' ? Math.max(C.hurt * .9, C.hunt * .3, (1 - C.vie) * .5 - .15) : 0;
+  if (state === 'play' && C.vie <= .02 && !fade) { fade = 2.6; if (D18.on) { rel = DP.releve(); mortD = !rel; say(rel ? `Tu es tombé. Tu te relèves plus loin, avec la moitié de ton butin.` : 'Tu es tombé…', 5); } else say('Tu es tombé. Retour au dernier poste.', 5); $('fade').style.transitionDuration = '.7s'; $('fade').style.opacity = 1; C.down = 1; C.guardOn = false; }
+  if (fade > 0) { const f = fade; fade = Math.max(0, fade - dt); if (f > 1.3 && fade <= 1.3) { if (mortD) { D18.fin = 'mort'; fade = 0; C.down = 0; $('fade').style.opacity = 0; W.heure.but = 2; finish(false); return; } const s = rel || V.st.safe; rel = null; pp.set(s.x, H(s.x, s.z), s.z); snap(); W.cut(); C.vie = 1; C.bouc = .5; C.souffle = 1; K.remplir(.4); for (const q of K.foes) if (q.live && q.kind !== 'roi' && Math.hypot(q.x - pp.x, q.z - pp.z) < 16) q.dying = .01; $('fade').style.opacity = 0; } if (!fade) C.down = 0; }
+  if (D18.on && state === 'play' && D18.fin) { if (D18.fin === 'abord') { n = 3; light(); } else { state = 'lost'; st = 0; S.doom(); envole(); document.body.classList.add('cine'); $('act').hidden = $('cmd').hidden = true; } }
+  if (state === 'play' && !lit && !busy && !D18.on) {
     const k = K.MODE.navire ? Math.min(1, gt / DEPART) : 0; $('shipbar').style.width = ((1 - k) * 100).toFixed(1) + '%'; if (K.MODE.navire) { const s = fmt(DEPART - gt); if ($('reste').textContent !== s) { $('reste').textContent = s; if (dl < 110) W.horloge('DÉPART DANS', s, k > .75 ? '#ff5a3a' : undefined); } }
     const A = [[.5, 'La sirène du pas de tir. Il reste la moitié du temps.'], [.75, 'Les moteurs chauffent. Vite.'], [.9, 'La fusée va partir !']]; if (k && warned < 3 && k >= A[warned][0]) { say(A[warned][1]); S.horn(); if (++warned > 1) $('ship').classList.add('warn'); }
     if (k >= 1) { state = 'lost'; st = 0; S.doom(); envole(); document.body.classList.add('cine'); }
@@ -315,12 +334,12 @@ export function update(dt) {
   if (C.shake > .01 && state === 'play' && O.secousses) { const k = C.shake * C.shake * (.22 - .15 * C.visee) * (transT > 0 ? 0 : 1); camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k; camera.position.z += (Math.random() - .5) * k; }
   const A = K.FEUX[C.arme], fv = dlg ? 34 : plan === 3 ? 36 : state === 'play' && !shot ? fovB + Math.max(0, speed - 5.6) * 1.3 * (1 - C.visee) + (glis ? 3 : 0) - (fovB - (A ? A.lunette ? A.zoom : fovB * .72 : fovB)) * (A?.lunette ? sm(.3, 1, C.visee) : C.visee) : 56; if (Math.abs(camera.fov - fv) > .02) { camera.fov = dlg || state !== 'play' || Math.abs(camera.fov - fv) > 25 && !A?.lunette ? fv : camera.fov + (fv - camera.fov) * Math.min(1, dt * 16); camera.updateProjectionMatrix(); }
   W.ambience(dt, focus, flash, gust);
-  { let nz = 0; if (U.uNuit.value > .05) for (const q of W.NEON) nz = Math.max(nz, 1 - Math.hypot(q.p.x - pp.x, q.p.z - pp.z) / 11); S.weather(U.uStorm.value, gust, nz * U.uNuit.value, 0); } if (state !== 'menu') S.music(W.heure.v, lit);
+  { let nz = 0; if (U.uNuit.value > .05) for (const q of W.NEON) nz = Math.max(nz, 1 - Math.hypot(q.p.x - pp.x, q.p.z - pp.z) / 11); S.weather(U.uStorm.value, gust, nz * U.uNuit.value, 0); } S.music(W.heure.v, lit, D18.on ? 1 - D18.t / DP.DUREE : n * .2, state === 'menu' || state === 'end' && !lit);
 }
 let last = performance.now(), hold = false;
 function loop(now) { requestAnimationFrame(loop); if (hold) return; let dt = Math.min((now - last) / 1000, .05); if (C.stop > 0) { C.stop -= dt; dt *= .06; } const raw = (now - last) / 1000; last = now; update(Math.max(dt, .001)); W.draw(state === 'play' ? 1 : .35); W.adapt(raw); }
 /* accès pour les essais automatiques */
-window.__phare = {jump, arme, prend, glisse, appui, fin, tenu, menu, O, mire, light, get glis() { return glis; }, get yaw() { return yaw; }, set lit(v) { litT = v; }, set state(v) { state = v; }, set stT(v) { st = v; }, get air() { return air; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, get goal() { return goal; }, get shot() { return shot; }, showMap, setMode, K, C, roll, get tuto() { return tuto; }, tutoEnd, upd: update, V, game, use, next, get dlg() { return dlg; }, get page() { return page; }, hold: v => { hold = v; W.quality.auto = !v && qual === 'auto'; }, step: (t, d = .05) => { for (let i = 0; i < t / d; i++) update(d); W.draw(state === 'play' ? 1 : .35); W.draw(state === 'play' ? 1 : .35); }, start, skip: () => { st = INTRO; }, keys, player, embers, W, get state() { return state; }, set yaw(v) { yaw = v; }, set gt(v) { gt = v; }};
+window.__phare = {TAP, DP, FX, setJeu, jump, arme, prend, glisse, appui, fin, tenu, menu, O, mire, light, get glis() { return glis; }, get yaw() { return yaw; }, set lit(v) { litT = v; }, set state(v) { state = v; }, set stT(v) { st = v; }, get air() { return air; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, get goal() { return goal; }, get shot() { return shot; }, showMap, setMode, K, C, roll, get tuto() { return tuto; }, tutoEnd, upd: update, V, game, use, next, get dlg() { return dlg; }, get page() { return page; }, hold: v => { hold = v; W.quality.auto = !v && qual === 'auto'; }, step: (t, d = .05) => { for (let i = 0; i < t / d; i++) update(d); W.draw(state === 'play' ? 1 : .35); W.draw(state === 'play' ? 1 : .35); }, start, skip: () => { st = INTRO; }, keys, player, embers, W, get state() { return state; }, set yaw(v) { yaw = v; }, set gt(v) { gt = v; }};
 setQual(qual, true);
 { const b = $('play'), f = setInterval(() => { if (!b.disabled || b.id !== 'play') clearInterval(f); else b.textContent = prog.t ? `Chargement ${Math.min(99, Math.round(prog.n / prog.t * 100))} %` : 'Chargement…'; }, 150); }
-V.people.then(() => { reset(); snap(); return W.ready; }).then(() => { W.chauffe(); snap(); last = performance.now(); $('play').disabled = false; $('play').textContent = 'Jouer'; $('fade').style.opacity = 0; requestAnimationFrame(loop); }).catch(e => { console.error(e); $('fade').style.opacity = 0; $('play').textContent = 'Chargement interrompu, recharge la page'; $('play').id = 'panne'; });
+V.people.then(() => { reset(); snap(); return Promise.all([W.ready, DP.pret, FX.pret]); }).then(() => { W.chauffe(); snap(); last = performance.now(); $('play').disabled = false; $('play').textContent = 'Jouer'; $('fade').style.opacity = 0; requestAnimationFrame(loop); }).catch(e => { console.error(e); $('fade').style.opacity = 0; $('play').textContent = 'Chargement interrompu, recharge la page'; $('play').id = 'panne'; });

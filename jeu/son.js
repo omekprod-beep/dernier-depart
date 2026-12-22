@@ -1,4 +1,4 @@
-/* Dernier Départ : le son. Vrais bruits enregistrés (Kenney et OpenGameArt, CC0) et longues nappes sombres. Aucun écho ajouté. */
+/* Dernier Départ : le son. Vrais bruits enregistrés (Kenney et OpenGameArt, CC0) et une musique originale en quatre pistes. Aucun écho ajouté. */
 let AC = null, master, musG, sfxG, ambG, VO = {general: 1, musique: .8, effets: 1, ambiance: .8}, noise, mute = false;
 const B = {}, NP = {}, gain = v => { const g = AC.createGain(); g.gain.value = v; return g; }, chain = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; };
 const filt = (type, f, q = .7) => { const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }, R = (a, b) => a + Math.random() * (b - a);
@@ -38,14 +38,14 @@ export function weather(storm, gust, neon = 0, feu = 0) {
   if (t > loinT) { if (loinT) joue('loin', R(.05, .13), {p: R(.42, .7), lp: R(420, 1000), pan: R(-.9, .9)}); loinT = t + R(11, 30); }
 }
 
-/* ---------- musique : quatre longues nappes, sans mélodie ni rythme qui se répète ---------- */
-let cur = null, ch = 0, repos = 0;
-function nappe(n) { return NP[n] ||= {g: null, p: json('nappe-' + n).then(j => lire(j.ogg)).then(b => { const s = AC.createBufferSource(), g = gain(0); s.buffer = b; s.loop = true; chain(s, g, musG); s.start(0, n === 'combat' ? 0 : Math.random() * b.duration * .6); NP[n].g = g; NP[n].s = s; }).catch(() => {})}; }
-export function music(h, light) { if (!AC || AC.state !== 'running') return; const t = AC.currentTime, n = light || h > 1.45 ? 'nuit' : h > .5 ? 'soir' : 'jour'; if (t < ch) return; ch = t + .5; if (cur !== n) { cur = n; repos = t + R(80, 120); } nappe(n); if (h > .1 && n === 'jour') nappe('soir'); if (h > 1 && n === 'soir') nappe('nuit');
-  /* la musique se retire souvent, pour laisser vivre le monde */
-  if (t > repos + 45) repos = t + R(75, 120); const lv = t > repos ? .16 : light ? .8 : .52; for (const k in NP) if (k !== 'combat' && NP[k].g) NP[k].g.gain.setTargetAtTime(k === n ? lv * (1 - .6 * tn) : 0, t, k === n ? 4 : 3);
-  if (NP.jour?.g && h > 1.7) { NP.jour.s.stop(); NP.jour.g = null; } }
-let tn = 0; export function tension(v) { if (!AC) return; tn = v; if (v > .1) nappe('combat'); const N = NP.combat; if (N?.g) N.g.gain.setTargetAtTime(v * .6, AC.currentTime, v > .1 ? .5 : 1.8); }
+/* ---------- musique : quatre pistes jouées ensemble, qui entrent et sortent selon l'action ---------- */
+const PI = {}, DUR = 32 * 4 * 60 / 106; let zik = 0, ch = 0, tn = 0, urg = 0;
+/* tout est décodé avant de partir, pour que les pistes restent parfaitement calées */
+function musique() { zik = 1; Promise.all(['calme', 'pouls', 'combat', 'final'].map(n => json('mus-' + n).then(j => lire(j.ogg)).then(b => [n, b]))).then(L => { const t = AC.currentTime + .15; for (const [n, b] of L) { const s = AC.createBufferSource(), g = gain(0), f = filt('lowpass', 18000); s.buffer = b; s.loop = true; s.loopEnd = Math.min(DUR, b.duration); chain(s, f, g, musG); s.start(t); PI[n] = {s, g, f}; } zik = 2; }).catch(() => { zik = 3; }); }
+/* u : 0 au début de la partie, 1 au décollage ; lit : la fusée part */
+export function music(h, lit, u = 0, menu = false) { if (!AC || AC.state !== 'running') return; if (!zik) musique(); if (zik !== 2) return; const t = AC.currentTime; if (t < ch) return; ch = t + .2; urg = u; const fin = lit ? 1 : Math.max(0, Math.min(1, (u - .72) / .2)), c = lit ? .5 : Math.min(1, tn * 1.3), M = {calme: menu ? .75 : .7 - .2 * c, pouls: menu ? 0 : Math.min(.8, .22 + u * .45 + c * .5 + fin * .2), combat: menu ? 0 : Math.max(c * .72, fin * .5), final: menu ? 0 : Math.max(fin * .75, lit ? .85 : 0)};
+  for (const k in M) PI[k].g.gain.setTargetAtTime(M[k], t, M[k] > PI[k].g.gain.value ? (k === 'combat' ? .35 : 1.1) : 2.2); PI.pouls.f.frequency.setTargetAtTime(900 + 9000 * Math.min(1, u * .7 + c + fin), t, .8); }
+export function tension(v) { tn = v; }
 
 /* ---------- le héros ---------- */
 export const step = (run, sol = 'beton') => { joue(sol, (sol === 'sable' ? .22 : .19) * (run ? 1.35 : 1), {p: run ? 1.04 : .96}); if (run && Math.random() < .3) joue('tissu', .05); };
@@ -95,6 +95,13 @@ export const chime = n => { joue('champ', .2, {p: 1.1, t: 1, fin: .5}); (DO[n] |
 export const note = m => bip(440 * 2 ** ((m - 81) / 12), .28, .12);
 export const thunder = close => joue('grave', close ? .4 : .2, {p: .55, lp: close ? 700 : 260});
 export const horn = () => { joue('moteur', .3, {p: .7, lp: 700, t: 2.6, fin: 1.2}); };
+/* explosion : claquement, coup très grave, puis débris */
+export const explosion = d => { const v = Math.max(.08, 1 - d / 120); joue('tirc', .75 * v, {p: .45, lp: 600 + 6000 * v}); joue('grave', .85 * v, {p: .9, t: 1.6, fin: 1, lp: 400 + 3000 * v}); joue('casse', .5 * v, {p: .7, d: .06}); joue('pierre', .35 * v, {d: .35, p: .8}); sourd(110, 24, .6 * v + .1, .95 * v); };
+export const casse = () => { joue('casse', .4, {p: 1.2}); joue('porte', .2, {p: 1.5, t: .3}); };
+export const lance = () => joue('fend', .3, {p: .9});
+export const rebond = () => joue('tole', .16, {p: 1.8, t: .2});
+export const coffre = () => { joue('porte', .35, {p: 1.2}); joue('verrou', .3, {d: .1}); [440, 587, 880].forEach((f, i) => bip(f, .3, .07, .12 + i * .08)); };
+export const porte = () => { joue('porte', .5, {p: .6}); joue('servo', .3, {p: .5}); };
 export const doom = () => { joue('vide', .5, {p: .7}); joue('grave', .5, {p: .6, lp: 900}); sourd(80, 28, .9, .5); };
 export const swell = () => { joue('monte', .4, {p: .7}); joue('champ', .3, {p: .5}); };
 /* décollage : le sol gronde de plus en plus fort, puis tout s'éloigne */
