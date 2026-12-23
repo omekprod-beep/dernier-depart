@@ -1,4 +1,4 @@
-/* Dernier Départ V22 : le monde. Une ville rétro-futuriste en ruine : jungle de béton, désert atomique, avenue des néons, et la dernière fusée. */
+/* Dernier Départ V23 : le monde. Une ville rétro-futuriste en ruine : jungle de béton, désert atomique, avenue des néons, et la dernière fusée. */
 import OBST from './obst.js';
 import * as PH from './physique.js';
 import * as THREE from 'three';
@@ -237,7 +237,11 @@ export const ship = new THREE.Group();
 
 /* ---------- le héros ---------- */
 export const player = new THREE.Group(); scene.add(player); const body = new THREE.Group(); player.add(body); let hero = null, lt = 0;
-export const setHero = h => { hero = h; body.add(h.root); }, showArm = i => hero?.showArm(i);
+export const setHero = h => { hero = h; body.add(h.root); };
+/* la plongée : le corps bascule tête la première, autour du bassin */
+export const pique = v => { body.rotation.x = v * 1.75; body.position.set(0, .95 * (1 - Math.cos(v * 1.75)), -.95 * Math.sin(v * 1.75)); };
+/* assis au volant : le corps suit l'assiette du buggy */
+const qAs = new THREE.Quaternion(), eAs = new THREE.Euler(), sAs = V3(0, 0, 0); export const assis = b => { if (!b) { body.quaternion.identity(); body.position.set(0, 0, 0); return; } qAs.setFromEuler(eAs.set(b.tg, 0, b.rl, 'YXZ')); body.quaternion.copy(qAs); body.position.copy(sAs.set(.27, -.27 + b.c.position.y, -.3).applyQuaternion(qAs)); };
 const pack = new THREE.Group(); pack.position.set(0, 1.32, -.36); body.add(pack); const lanternLight = new THREE.PointLight(0x5fe8ff, 0, 18, 1.6), packGlow = glow(.2, .9, 1.2, .01); pack.add(lanternLight, packGlow);
 export const flameK = {feu: 1, burst: 0, talk: 0};
 export function pose(ph, speed, lean, t, power, warm, o = {}) { const dt = Math.min(.1, Math.max(0, t - lt)); lt = t; hero?.animate(dt, t, ph, speed, o); const F = flameK; lanternLight.intensity = (U.uNuit.value * 3.2 + F.burst * 40) * (.95 + .05 * vn(t * 6, 3.3)); packGlow.scale.setScalar(.01 + F.burst * 5); pack.getWorldPosition(U.uLP.value); }

@@ -1,8 +1,9 @@
-/* Dernier Départ V22 : rencontres, objets, énigme, ombres */
+/* Dernier Départ V23 : rencontres, objets, énigme, ombres */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
-import {charge, feu, objetF} from './perso.js';
+import {charge, feu, objetF, coffreF} from './perso.js';
+import * as B from './butin.js';
 import * as K from './combat.js';
 import * as N from './ennemis.js';
 const C = K.C;
@@ -12,12 +13,6 @@ function bord(x, z, a, b) { for (let r = 0; r < 14; r += .4) for (let i = 0; i <
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), at = (x, z, up = 0) => V3(x, H(x, z) + up, z);
 
 /* ---------- textes ---------- */
-export const PAGES = [
-  "« Aube ne répondait plus depuis neuf ans. Hier, à minuit, une voix d'enfant sur la radio : “Il y a quelqu'un ?” »",
-  "« Mon frère a pris le premier départ. Il est revenu seul, dans une capsule brûlée. Depuis, il se fait appeler le Roi Ferraille. »",
-  "« J'ai déréglé trois antennes du grand cercle. Celui qui les tourne vers Aube entendra la voix. Et les machines l'entendront aussi. »",
-  "« J'ai retiré les trois noyaux de la fusée. Il en faut trois pour partir. Et il n'y aura pas d'autre départ. »"
-];
 export const TALK = {
   yona1: [['pecheur', "Pas un pas de plus… Attends. Tu n'as pas de masque. Tu n'es pas un des leurs.", 'worry'], ['marcheur', "Des leurs ? Qui tient cette ville ?"], ['pecheur', "Les Pillards. La dernière fusée part ce soir, et leur roi veut toutes les places. Ils ont abattu ma navette hier.", 'worry'], ['pecheur', "Ma radio est arrachée. Rebranche-la, là, sur la caisse. Mais garde ton fusil prêt : dès qu'elle marche, ils nous entendent."]],
   yona2: [['pecheur', "Joli tir. Il me faut un équipier comme toi.", 'smile'], ['pecheur', "L'ingénieur a vidé la fusée de son énergie. Lui-même. Trois noyaux, cachés dans la ville."], ['marcheur', "Pourquoi saboter la dernière fusée ?"], ['pecheur', "Pour que le Roi ne décolle pas sans nous. J'ai un noyau, là, dans la navette. Prends-le. Et prends le fusil à pompe, dans la caisse à côté.", 'smile']],
@@ -57,10 +52,6 @@ const lampPos = at(PLACE.pecheur[0] + .75, PLACE.pecheur[1] + .35), hearth = {p:
 const npcLight = new THREE.PointLight(0xffc48a, 0, 9, 1.4); scene.add(npcLight);
 export const fireLight = new THREE.PointLight(0xff9440, 0, 20, 1.6); scene.add(fireLight);
 
-/* ---------- pages du carnet ---------- */
-const paper = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 176; const g = c.getContext('2d'); g.fillStyle = '#e9dcbd'; g.fillRect(0, 0, 128, 176); for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(120,86,40,${Math.random() * .08})`; g.fillRect(Math.random() * 128, Math.random() * 176, 8, 5); } g.strokeStyle = '#4a3520'; g.lineWidth = 1.4; for (let y = 22; y < 160; y += 11) { g.beginPath(); for (let x = 14; x < 112 - (y % 3) * 9; x += 3) g.lineTo(x, y + Math.sin(x * 1.7 + y) * 2.4); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const pages = [[-2, 32], [-44, 39], [46, 10], [3, 56]].map(([x, z]) => bord(x, z, .8, 1.8)).map(([x, z], i) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(.3, .41, 4, 4), new THREE.MeshBasicMaterial({map: paper, side: THREE.DoubleSide})); const p = m.geometry.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, p.getX(k) ** 2 * 1.4); g.add(m, W.glow(.5, .4, .24, 1.1)); g.position.copy(at(x, z, .75)); scene.add(g); return {g, x, z, i, got: false, y: g.position.y}; });
-
 /* ---------- le grand cercle : six antennes, dont trois déréglées à tourner vers Aube ---------- */
 const letters = [0, 1, 0, 1, 0, 1].map((o, i) => {
   const a = [.15, 1.15, 2.15, 3.35, 4.25, 5.45][i], x = SPOTS[2].x + Math.cos(a) * 4.4, z = SPOTS[2].z + Math.sin(a) * 4.4, y = H(x, z), A = W.atelier(x, y, z), cy = (p, q, h) => new THREE.CylinderGeometry(p, q, h, 24), M = W.M; A(cy(.5, .62, .24), M.iron, 0, .12, 0); A(cy(.13, .2, 1.5), M.creme, 0, .95, 0); A(cy(.2, .2, .2), M.laiton, 0, 1.75, 0);
@@ -69,19 +60,19 @@ const letters = [0, 1, 0, 1, 0, 1].map((o, i) => {
 });
 /* ---------- armes à trouver ---------- */
 const loot = [[1, ...spotD(0, -3.4, -3.2)], [2, ...spotD(1, -4.6, 4.4)], [3, GROVE.x, GROVE.z]].map(([i, x, z]) => {
-  const g = new THREE.Group(), a = new THREE.Group(), y = H(x, z), C1 = [0, [.25, .9, 2.2], [.3, 1.8, .5], [1.6, .5, 2.4]][i]; feu(K.FEUX[i].id).then(o => { o.position.z = -.25; a.add(o); }); objetF('prop-chest').then(o => { o.rotation.y = i; o.scale.setScalar(.85); g.add(o); }); a.position.y = 1.45; a.scale.setScalar(1.5); g.position.set(x, y, z); const gl = W.glow(...C1, 1.7); gl.position.y = 1.45; g.add(a, gl); scene.add(g); W.colliders.push({x, z, r: .75}); return {i, x, z, y, g, a, gl, got: false};
+  const g = new THREE.Group(), a = new THREE.Group(), y = H(x, z), C1 = [0, [.25, .9, 2.2], [.3, 1.8, .5], [1.6, .5, 2.4]][i]; feu(K.FEUX[i].id).then(o => { o.position.z = -.25; a.add(o); }); coffreF(i > 1 ? 'rouge' : 'gris').then(({g: o, lid}) => { o.rotation.y = i; o.scale.setScalar(.85); g.add(o); L.lid = lid; }); a.position.y = 1.45; a.scale.setScalar(1.5); g.position.set(x, y, z); const gl = W.glow(...C1, 1.7); gl.position.y = 1.45; g.add(a, gl); scene.add(g); W.colliders.push({x, z, r: .75}); const L = {i, x, z, y, g, a, gl, got: false}; return L;
 });
 let spT = 14, later = 0, bossT = 0;
 
 export const mode = {libre: false};
-export const st = {vague: 0, yona: 0, hanna: 0, circle: 0, keeper: 0, pages: 0, safe: START, boss: 0, dist: 99};
+export const st = {vague: 0, yona: 0, hanna: 0, circle: 0, keeper: 0, safe: START, boss: 0, dist: 99};
 
 /* le gardien, aperçu de loin : une silhouette qui disparaît quand on approche */
 const GL = [[-20, 10], [26, 32], [-12, 56], [42, -16], [-32, -24]]; let gi = 0, gk = 0;
 
 export function reset() {
-  mode.libre = false; K.reset(); Object.assign(st, {vague: 0, yona: 0, hanna: 0, circle: 0, keeper: 0, pages: 0, safe: START, boss: 0, dist: 99}); spT = 14; gi = 0; gk = 0;
-  POSTES.forEach(f => { f.on = false; f.t = 0; f.dessine(false); }); pages.forEach(p => { p.got = false; p.g.visible = true; }); loot.forEach(q => { q.got = false; q.a.visible = q.gl.visible = true; }); letters.forEach(l => { l.on = 0; }); embers.forEach(e => { e.state = -1; e.g.visible = false; });
+  mode.libre = false; K.reset(); Object.assign(st, {vague: 0, yona: 0, hanna: 0, circle: 0, keeper: 0, safe: START, boss: 0, dist: 99}); spT = 14; gi = 0; gk = 0;
+  POSTES.forEach(f => { f.on = false; f.t = 0; f.dessine(false); }); loot.forEach(q => { q.got = false; q.a.visible = q.gl.visible = true; }); letters.forEach(l => { l.on = 0; }); embers.forEach(e => { e.state = -1; e.g.visible = false; });
   for (let i = 0; i < 4; i++) { const a = i * 1.6 + .4, x = SPOTS[1].x - 1 + Math.cos(a) * 6, z = SPOTS[1].z + Math.sin(a) * 6, f = K.spawn(i === 3 ? 'archer' : 'pillard', x, z, 'hanna'); if (f) f.home = [SPOTS[1].x - 1, SPOTS[1].z]; }
   [['squelette', -4, 3], ['squelette', 4, 2], ['archer', 0, -6]].forEach(([k, x, z]) => { const f = K.spawn(k, GROVE.x + x, GROVE.z + z, 'bosquet'); if (f) f.home = [GROVE.x, GROVE.z]; });
   place(npc.pecheur, ...PLACE.pecheur, Math.atan2(START.x - PLACE.pecheur[0], START.z - PLACE.pecheur[1])); place(npc.hanna, ...PLACE.hanna, -1.4); place(npc.gardien, 0, -999, 0); npc.gardien.root.visible = false; npc.pecheur.goal.worry = npc.hanna.goal.worry = .8; npc.pecheur.goal.smile = npc.hanna.goal.smile = 0; npc.gardien.goal.smile = .2;
@@ -90,13 +81,12 @@ const birth = i => { const e = embers[i]; e.state = 0; e.g.visible = true; e.g.p
 export function finale() { place(npc.pecheur, -3.6, LZ + 12, 0); place(npc.hanna, -2.3, LZ + 12.8, 0); npc.gardien.root.visible = true; place(npc.gardien, 3.2, LZ + 11.6, 0); K.banish(); st.keeper = 3; }
 
 /* mode Départ : la ville sans l'histoire. Yann attend au pied de la fusée, Nell a déjà choisi son hublot */
-export function libere() { mode.libre = true; K.clear(); for (const p of pages) p.g.visible = false; for (const q of loot) { q.got = true; q.a.visible = q.gl.visible = false; } for (const l of letters) l.on = 1; st.circle = 3; st.yona = 3; st.hanna = 3; place(npc.pecheur, -5.6, LZ + 11.4, .4); place(npc.hanna, -6.9, LZ + 12, .5); npc.gardien.root.visible = true; place(npc.gardien, 5.4, LZ + 11, -.4); npc.pecheur.goal.worry = npc.hanna.goal.worry = 0; npc.hanna.goal.smile = .5; }
+export function libere() { mode.libre = true; K.clear(); for (const q of loot) { q.got = true; q.a.visible = q.gl.visible = false; } for (const l of letters) l.on = 1; st.circle = 3; st.yona = 3; st.hanna = 3; place(npc.pecheur, -5.6, LZ + 11.4, .4); place(npc.hanna, -6.9, LZ + 12, .5); npc.gardien.root.visible = true; place(npc.gardien, 5.4, LZ + 11, -.4); npc.pecheur.goal.worry = npc.hanna.goal.worry = 0; npc.hanna.goal.smile = .5; }
 /* ---------- ce qu'on peut faire ici ? ---------- */
 export function action(p, g, lit) { // g : le jeu {talk, say, wave}
   const d = (x, z) => Math.hypot(p.x - x, p.z - z), out = [];
   const add = (x, z, r, label, act, up = 1.9) => { const m = d(x, z); if (m < r) out.push({m, label, act, x, z, up}); };
-  for (const q of pages) if (!q.got) add(q.x, q.z, 2, 'Lire la page', () => { q.got = true; q.g.visible = false; S.page(); g.read(PAGES[st.pages++], st.pages); }, 1.2);
-  for (const q of loot) if (!q.got) add(q.x, q.z, 2.5, 'Prendre : ' + K.FEUX[q.i].n.toLowerCase(), () => { q.got = true; q.a.visible = q.gl.visible = false; C.sac[q.i] = true; K.arme(q.i); K.remplir(.4); S.chime(1); W.burst(V3(q.x, q.y + 1.4, q.z), 30); g.say([0, 'Fusil à pompe : redoutable de près.', 'Mitraillette : elle vide son chargeur en un éclair.', 'Fusil de précision : vise la tête, de très loin.'][q.i], 4.5); }, 2);
+  for (const q of loot) if (!q.got) add(q.x, q.z, 2.5, 'Ouvrir le coffre', () => { q.got = true; q.a.visible = q.gl.visible = false; S.coffre(); W.burst(V3(q.x, q.y + 1.4, q.z), 30); const o = {de: 1, r: 1.7}; B.pose('arme', q.x, q.z, {...o, i: q.i, niv: [0, 1, 2, 3][q.i]}); for (const k of ['mun', 'mun', 'plaque', 'plaque', 'gren', 'vie']) B.pose(k, q.x, q.z, {...o, r: 2.2}); g.say([0, 'Fusil à pompe : redoutable de près.', 'Mitraillette : elle vide son chargeur en un éclair.', 'Fusil de précision : vise la tête, de très loin.'][q.i], 4.5); }, 2);
   const y = npc.pecheur, h = npc.hanna, k = npc.gardien;
   if (lit) for (const n of ['pecheur', 'hanna', 'gardien']) add(npc[n].root.position.x, npc[n].root.position.z, 2.6, 'Parler', () => g.talk(n, TALK.apres[n]));
   else {
@@ -119,11 +109,10 @@ const tv = V3(0, 0, 0);
 export function update(dt, T, p, n, state, lit, speaking) {
   const play = state === 'play' && !speaking;
   fireLight.intensity = 0; st.dist = 99;
-  for (const f of POSTES) { f.t -= dt; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d > 3 || !play || C.lock) continue; if (!f.on) { f.on = true; f.dessine(true); } if (f.t <= 0) { f.t = mode.libre ? 120 : 25; st.safe = {x: p.x, z: p.z}; if (C.vie < 1 || C.bouc < 1 || C.res.some((v, i) => C.sac[i] && v < K.FEUX[i].res)) { C.note = 'Vie, bouclier et munitions au maximum'; C.noteT = 2.4; } C.vie = C.bouc = C.souffle = 1; K.remplir(1); S.soin(); S.munitions(); } }
+  for (const f of POSTES) { f.t -= dt; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d > 3 || !play || C.lock) continue; if (!f.on) { f.on = true; f.dessine(true); } if (f.t <= 0) { f.t = mode.libre ? 120 : 25; st.safe = {x: p.x, z: p.z}; if (C.vie < 1 || C.bouc < 1 || C.plq < 3 || C.res.some((v, i) => C.sac[i] && v < K.FEUX[i].res)) { C.note = 'Vie, plaques et munitions au maximum'; C.noteT = 2.4; } C.vie = C.bouc = C.souffle = 1; C.plq = Math.max(C.plq, 3); K.remplir(1); S.soin(); S.munitions(); } }
   if (st.vague === 1 && K.alive('navette') === 0 && play) { st.vague = 2; const y = npc.pecheur; y.goal.worry = 0; y.goal.smile = .5; st.yona = 2; }
   { let q = null, m = 30; for (const k of ['pecheur', 'hanna', 'gardien']) if (npc[k].root.visible) { const d = npc[k].root.position.distanceTo(p); if (d < m) { m = d; q = npc[k]; } } if (q && !lit && !speaking) { const a = q.ry || 0; npcLight.position.set(q.root.position.x + Math.sin(a) * .9, q.root.position.y + q.eyeY + .35, q.root.position.z + Math.cos(a) * .9 + .5); npcLight.color.setHex(q === npc.pecheur && st.yona < 2 ? 0x9fc0ff : q === npc.gardien ? 0xa8d4ff : 0xffc48a); npcLight.intensity = 1.5 + 2 * U.uZone.value + 6 * U.uNuit.value; } else npcLight.intensity = 0; }
-  for (const q of pages) if (!q.got) { q.g.position.y = q.y + Math.sin(T * 1.4 + q.i) * .08; q.g.rotation.y = T * .7 + q.i; }
-  for (const q of loot) if (!q.got) { q.a.rotation.y = T * .9 + q.i; q.a.position.y = 1.45 + .07 * Math.sin(T * 2 + q.i); q.gl.scale.setScalar(1.7 + .3 * Math.sin(T * 2.6 + q.i)); }
+  for (const q of loot) { if (q.lid) q.lid.rotation.x += ((q.got ? -1.95 : 0) - q.lid.rotation.x) * Math.min(1, dt * 7); if (q.got) continue; q.a.rotation.y = T * .9 + q.i; q.a.position.y = 1.45 + .07 * Math.sin(T * 2 + q.i); q.gl.scale.setScalar(1.7 + .3 * Math.sin(T * 2.6 + q.i)); }
   letters.forEach((l, i) => { const w = !l.o || l.on ? 1 : 0; l.k += (w - l.k) * Math.min(1, dt * 1.6); l.g.rotation.y = l.a + 2.4 + Math.atan2(Math.sin(2.88 - l.a - 2.4), Math.cos(2.88 - l.a - 2.4)) * l.k; l.g.rotation.x = .55 - 1.05 * l.k; const b = l.o && !l.on ? .5 + .5 * Math.sign(Math.sin(T * 5)) : 1; l.v.color.setRGB(...(l.o && !l.on ? [.2 + 6 * b, .1 + 1.6 * b, .05] : [.2, 3, 1.2])); });
   // ennemis errants : plus on réunit d'éclats, plus l'île se défend
   const k = npc.gardien; if (!mode.libre) {
@@ -141,7 +130,7 @@ export function update(dt, T, p, n, state, lit, speaking) {
   }
   }
   if (st.keeper === 1 && k.col.z < -900) { k.root.visible = true; place(k, ...PLACE.gardien, 0); gk = 0; }
-  if (state !== 'menu') N.vivre(dt, T, p, W.camera.position, H);
+  if (state !== 'menu') N.vivre(dt, T, p, W.camera.position, H, C.feuT < .1);
   // animation des personnages
   tv.copy(p).setY(p.y + 1.6);
   for (const key of ['pecheur', 'hanna', 'gardien']) { const q = npc[key]; if (key === 'gardien' && !q.root.visible) continue; const d = q.root.position.distanceTo(p); if (key !== 'gardien') q.root.visible = d < 48 || lit; if (d > 45) continue; q.live(dt, d < 9 ? tv : null); q.gait(0, 0, false, T + q.t); if (d < 5 && (speaking === key || lit || d < 3.2)) { const w = Math.atan2(p.x - q.root.position.x, p.z - q.root.position.z); q.ry += Math.atan2(Math.sin(w - q.ry), Math.cos(w - q.ry)) * Math.min(1, dt * 2.5); q.root.rotation.y = q.ry; } }
@@ -151,7 +140,7 @@ export function update(dt, T, p, n, state, lit, speaking) {
 export function points(lit) {
   const o = [], r = k => npc[k].root.position, f = (k, t, w) => { if (npc[k].root.visible) o.push({k: 'gens', x: r(k).x, y: r(k).y + npc[k].eyeY + .55, z: r(k).z, t, w, far: 34}); };
   f('pecheur', 'Yann', !lit && st.yona < 2); f('hanna', 'Nell', !lit && st.hanna < 3); if (st.keeper) f('gardien', 'L\'ingénieur', st.keeper === 1);
-  if (!lit) { for (const q of POSTES) o.push({k: 'poste', x: q.x, y: q.y + 3.9, z: q.z, t: 'Ravitaillement', far: C.vie < .5 || C.mag[C.arme] + C.res[C.arme] < 20 ? 60 : 24}); if (!st.circle) for (const l of letters) if (l.o && !l.on) o.push({k: 'arme', x: l.x, y: l.y + 1.1, z: l.z, t: 'Antenne', far: 22}); for (const q of pages) if (!q.got) o.push({k: 'page', x: q.x, y: q.y + .6, z: q.z, t: 'Page du carnet', far: 16}); for (const q of loot) if (!q.got) o.push({k: 'arme', x: q.x, y: q.y + 2.1, z: q.z, t: K.FEUX[q.i].n, far: 40}); }
+  if (!lit) { for (const q of POSTES) o.push({k: 'poste', x: q.x, y: q.y + 3.9, z: q.z, t: 'Ravitaillement', far: C.vie < .5 || C.mag[C.arme] + C.res[C.arme] < 20 ? 60 : 24}); if (!st.circle) for (const l of letters) if (l.o && !l.on) o.push({k: 'arme', x: l.x, y: l.y + 1.1, z: l.z, t: 'Antenne', far: 22}); for (const q of loot) if (!q.got) o.push({k: 'arme', x: q.x, y: q.y + 2.1, z: q.z, t: K.FEUX[q.i].n, far: 40}); }
   return o;
 }
-export const debug = {poste: () => POSTES, loot, letters, POSTES, pages, lampPos, hearth, birth};
+export const debug = {poste: () => POSTES, loot, letters, POSTES, lampPos, hearth, birth};

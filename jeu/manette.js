@@ -1,7 +1,7 @@
-/* Dernier Départ V22 : la manette, Xbox, PlayStation ou compatible. Déplacement et visée au stick, aide à la visée discrète, vibrations, menus. */
+/* Dernier Départ V23 : la manette, Xbox, PlayStation ou compatible. Déplacement et visée au stick, aide à la visée discrète, vibrations, menus. */
 import {O, manette} from './reglages.js';
 const $ = id => document.getElementById(id), PI2 = Math.PI * 2, B = {A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VUE: 8, MENU: 9, L3: 10, R3: 11, HAUT: 12, BAS: 13, GAUCHE: 14, DROITE: 15};
-export const P = {actif: false, la: false, lx: 0, ly: 0, rx: 0, ry: 0};
+export const P = {actif: false, la: false, lx: 0, ly: 0, rx: 0, ry: 0, gaz: 0};
 const avant = new Array(17).fill(0); let gp = null, plein = 0, cours = false, agit = false;
 /* un stick : zone morte ronde, puis départ doux et fin de course franche */
 function stick(x, y, mort) { const m = Math.hypot(x, y); if (m < mort) return [0, 0, 0]; const k = Math.min(1, (m - mort) / (.96 - mort)); return [x / m * k, y / m * k, k]; }
@@ -9,7 +9,7 @@ const bas = i => { const b = gp?.buttons[i]; return b ? (i === B.LT || i === B.R
 function active(v) { if (P.actif === v) return; P.actif = v; document.body.classList.toggle('pad', v); manette(v ? /054c|playstation|dualsense|dualshock|wireless controller/i.test(gp?.id || '') && !/xbox/i.test(gp.id) ? 'ps' : 'xbox' : null); if (!v) { sel?.classList.remove('sel'); sel = null; relache(); } }
 for (const e of ['keydown', 'mousedown']) addEventListener(e, () => active(false), true); addEventListener('mousemove', e => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 5) active(false); }, true);
 let J = null; /* le jeu : ce qu'il sait faire, donné une fois au départ */ export const branche = j => { J = j; };
-const tient = {}; function presse(a) { if (tient[a]) return; tient[a] = 1; J.pousse(a); } function lache(a) { if (!tient[a]) return; tient[a] = 0; J.leve(a); } function relache() { for (const a in tient) lache(a); cours = agit = false; P.lx = P.ly = P.rx = P.ry = 0; }
+const tient = {}; function presse(a) { if (tient[a]) return; tient[a] = 1; J.pousse(a); } function lache(a) { if (!tient[a]) return; tient[a] = 0; J.leve(a); } function relache() { for (const a in tient) lache(a); cours = agit = false; P.lx = P.ly = P.rx = P.ry = P.gaz = 0; }
 export function vibre(fort, fin, ms) { if (!P.actif || !O.vibre) return; try { (gp?.vibrationActuator?.playEffect?.('dual-rumble', {duration: ms, strongMagnitude: Math.min(1, fort), weakMagnitude: Math.min(1, fin)}))?.catch?.(() => {}); } catch (e) {} }
 
 /* lire la manette, une fois par image affichée */
@@ -19,12 +19,13 @@ export function lis(dt) {
   const [lx, ly] = stick(q.axes[0] || 0, q.axes[1] || 0, .16), [rx, ry, rm] = stick(q.axes[2] || 0, q.axes[3] || 0, .1), neuf = [], fini = []; for (let i = 0; i < 16; i++) { const v = bas(i); if (v && !avant[i]) neuf.push(i); if (!v && avant[i]) fini.push(i); avant[i] = v; }
   if (!P.actif) { if (!neuf.length && Math.hypot(lx, ly) < .3 && rm < .3) return; active(true); }
   const m = J.mode(); if (m !== 'jeu') { if (m !== 'lire') { relache(); menus(dt, m, neuf, lx, ly, ry); return; } relache(); if (neuf.includes(B.A) || neuf.includes(B.X)) J.suite(); else if (neuf.includes(B.B)) J.ferme(); else if (neuf.includes(B.MENU)) J.pause(); return; }
-  sel?.classList.remove('sel'); sel = null; P.lx = lx; P.ly = ly; P.rx = rx; P.ry = ry;
+  const route = J.auto(); P.gaz = route ? (gp.buttons[B.RT]?.value || 0) - (gp.buttons[B.LT]?.value || 0) : 0;
+  sel?.classList.remove('sel'); sel = null; P.lx = lx; P.ly = route ? 0 : ly; P.rx = rx; P.ry = ry;
   for (const i of neuf) switch (i) {
-    case B.A: presse('sauter'); break; case B.B: presse('glisser'); break; case B.X: if (J.action()) { agit = true; presse('agir'); } else { presse('recharger'); lache('recharger'); } break; case B.Y: J.arme(1); break; case B.BAS: J.arme(-1); break;
-    case B.LB: presse('bouclier'); break; case B.RB: presse('grenade'); break; case B.LT: J.vise(true); accroche(); break; case B.RT: presse('tirer'); break; case B.L3: cours = !cours; break; case B.R3: presse('esquiver'); break;
+    case B.A: presse('sauter'); break; case B.B: presse('glisser'); break; case B.X: if (J.action()) { agit = true; presse('agir'); } else { presse('recharger'); lache('recharger'); } break; case B.Y: J.arme(1); break; case B.BAS: presse('plaque'); break;
+    case B.LB: presse('tactique'); break; case B.RB: presse('grenade'); break; case B.LT: if (!route) { J.vise(true); accroche(); } break; case B.RT: if (!route) presse('tirer'); break; case B.L3: cours = !cours; break; case B.R3: presse('esquiver'); break;
     case B.HAUT: presse('p1'); break; case B.GAUCHE: presse('p2'); break; case B.DROITE: presse('p3'); break; case B.VUE: relache(); J.carte(true); return; case B.MENU: relache(); J.pause(); return; }
-  const F = {[B.A]: 'sauter', [B.B]: 'glisser', [B.X]: 'agir', [B.LB]: 'bouclier', [B.RB]: 'grenade', [B.RT]: 'tirer', [B.R3]: 'esquiver', [B.HAUT]: 'p1', [B.GAUCHE]: 'p2', [B.DROITE]: 'p3'}; for (const i of fini) { if (F[i]) lache(F[i]); if (i === B.LT) J.vise(false); if (i === B.X) agit = false; }
+  const F = {[B.A]: 'sauter', [B.B]: 'glisser', [B.X]: 'agir', [B.LB]: 'tactique', [B.BAS]: 'plaque', [B.RB]: 'grenade', [B.RT]: 'tirer', [B.R3]: 'esquiver', [B.HAUT]: 'p1', [B.GAUCHE]: 'p2', [B.DROITE]: 'p3'}; for (const i of fini) { if (F[i]) lache(F[i]); if (i === B.LT) J.vise(false); if (i === B.X) agit = false; }
   if (Math.hypot(lx, ly) < .5 || ly > .3) cours = false; if (cours && !J.vol()) presse('courir'); else lache('courir');
   regarde(dt, rx, ry, rm);
 }

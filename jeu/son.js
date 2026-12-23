@@ -62,9 +62,7 @@ export const reception = sol => { joue(sol, .5, {p: .82}); sourd(90, 42, .13, .2
 export const saut = () => { joue('saut', .16); joue('fend', .12, {p: .8, lp: 2200}); };
 export const swing = i => { joue('fend', i === 2 ? .5 : .36, {p: i === 2 ? .74 : 1 + i * .06}); if (i === 2) sourd(120, 55, .14, .12); };
 export const impact = d => { joue('chair', d > 2 ? .6 : .42, {p: d > 2 ? .85 : 1}); joue('tole', d > 2 ? .34 : .2, {p: R(.85, 1.1)}); sourd(d > 2 ? 130 : 160, 45, d > 2 ? .2 : .13, d > 2 ? .5 : .3); };
-export const guard = () => { joue('garde', .16, {t: .28}); };
-export const block = () => { joue('plaque', .42); sourd(150, 60, .1, .22); };
-export const parry = () => { joue('lame', .6, {p: 1.15}); joue('plaque', .3, {p: 1.3, hp: 500}); sourd(200, 70, .1, .3); };
+export const garde = () => { joue('garde', .16, {t: .28}); };
 /* ---------- armes à feu ---------- */
 const TIRS = [['tirf', .34, 1, 170], ['tirc', .55, .92, 120], ['tirp', .27, 1.18, 200], ['tirc', .5, 1.25, 110]];
 export const tir = i => { const [k, v, p, f] = TIRS[i]; joue(k, v, {p}); sourd(f, 48, i === 1 || i === 3 ? .2 : .09, i === 1 || i === 3 ? .55 : .26); if (i === 1) joue('pompe', .22, {d: .38, p: .85}); if (i === 3) { joue('tirf', .3, {p: .7}); joue('pompe', .2, {d: .5}); } };
@@ -77,7 +75,6 @@ export const ricochet = d => joue('balle', .16 * Math.max(.1, 1 - d / 60), {i: 1
 export const siffle = () => joue('fend', .13, {p: 2.1, hp: 1500, pan: R(-.6, .6)});
 export const elimine = () => { bip(620, .09, .1); bip(930, .14, .1, .07); };
 export const plaque = () => joue('lame', .22, {p: R(.9, 1.3)});
-export const bouclier = () => { joue('champ', .16, {p: 1.7, t: .16}); joue('tissu', .16); };
 export const brise = () => { joue('lame', .5, {p: 1.7}); joue('champ', .3, {p: .7, t: .4}); };
 export const munitions = () => { joue('charge', .22, {i: 0, p: 1.25}); };
 export const soin = () => { joue('verrou', .2, {p: 1.2}); [523, 659, 784].forEach((f, i) => bip(f, .22, .07, i * .07)); };
@@ -87,7 +84,29 @@ export const radio = n => { joue('ordi', .16, {p: .8, t: .6, lp: 3000}); bip([39
 export const dodge = () => { joue('fend', .26, {p: .7, lp: 2600}); joue('tissu', .22); };
 export const hurt = () => { joue('chair', .6, {p: .8}); joue('tissu', .3); sourd(95, 38, .28, .5); };
 
+/* une plaque glissée dans le gilet : tissu, clic, choc sourd */
+export const pose = () => { joue('plaque', .34, {p: .8}); joue('verrou', .26, {p: 1.15, d: .06}); sourd(140, 60, .09, .2); };
+/* prendre un objet, plus clair quand l'arme est rare */
+export const prend = k => { joue('charge', .24, {i: 1, p: 1.2}); joue('tissu', .16); if (k > 1) [523, 659, 784, 1047].slice(0, k).forEach((f, i) => bip(f, .2, .06, i * .06)); };
+/* ce qui sort du coffre retombe au sol */
+export const tombe = () => joue('tole', .1, {p: R(1.5, 2.1), t: .2});
+/* le chien : un aboiement court, fait d'un souffle et d'une voix qui descend */
+export function aboie(v, pan = 0) { if (!AC || v < .02) return; for (let k = 0; k < (Math.random() < .5 ? 2 : 1); k++) { const t = AC.currentTime + k * .2, o = AC.createOscillator(), s = AC.createBufferSource(), g = gain(0), b = filt('bandpass', 760, 1.1), p = AC.createStereoPanner(), n = gain(.5); p.pan.value = pan; o.type = 'sawtooth'; o.frequency.setValueAtTime(R(430, 480), t); o.frequency.exponentialRampToValueAtTime(165, t + .13); s.buffer = noise; b.frequency.setValueAtTime(950, t); b.frequency.exponentialRampToValueAtTime(420, t + .14); chain(o, b, g, p, sfxG); chain(s, n, b); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * .5, t + .012); g.gain.exponentialRampToValueAtTime(.0005, t + .16); o.start(t); o.stop(t + .18); s.start(t, Math.random()); s.stop(t + .18); } }
+/* ---------- grenades ---------- */
+export const fumee = d => { const v = Math.max(.05, 1 - d / 60); joue('verrou', .3 * v, {p: .8}); joue('feu', .35 * v, {p: 2.2, hp: 900, t: 2.4, fin: 1.6}); };
+export const eclat = d => { const v = Math.max(.08, 1 - d / 80); joue('tirc', .8 * v, {p: 1.7}); joue('casse', .3 * v, {p: 1.6}); if (d < 14) { bip(3100, 2.2 * (1 - d / 14) + .3, .1 * (1 - d / 16), .05); } };
+export const zappe = d => { const v = Math.max(.08, 1 - d / 60); joue('laser', .4 * v, {p: .55, t: .8, fin: .4}); joue('champ', .4 * v, {p: 1.6, t: 1, fin: .5}); sourd(220, 50, .25, .35 * v); };
+export const brule = d => { const v = Math.max(.05, 1 - d / 50); joue('feu', .55 * v, {p: 1.5, t: 3, fin: 1}); joue('fend', .3 * v, {p: .6}); };
+export const colle = () => { joue('verrou', .3, {p: 1.7}); bip(1250, .05, .09); };
+export const bipe = v => bip(1700, .04, .09 * v);
+/* ---------- le buggy : un moteur continu, dont la hauteur suit le régime ---------- */
+let mot = null; export function moteur(r, c = 0, d = 0) { if (!AC) return; const t = AC.currentTime; if (r === null) { if (mot) { mot.g.gain.setTargetAtTime(0, t, .12); mot.L.forEach(o => o.stop(t + 1)); mot = null; } return; }
+  if (!mot) { const g = gain(0), f = filt('lowpass', 500, .9), a = AC.createOscillator(), b = AC.createOscillator(), s = AC.createBufferSource(), sg = gain(0), sf = filt('bandpass', 900, .6), w = AC.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.4); w.curve = cv; a.type = 'sawtooth'; b.type = 'square'; const bg = gain(.35); s.buffer = noise; s.loop = true; a.connect(w); chain(b, bg, w); chain(w, f, g, sfxG); chain(s, sf, sg, g); a.start(); b.start(); s.start(); mot = {g, f, a, b, sg, L: [a, b, s]}; joue('moteur', .3, {p: 1.2, t: .9, fin: .4}); }
+  const h = 42 + 92 * r; mot.a.frequency.setTargetAtTime(h, t, .06); mot.b.frequency.setTargetAtTime(h * .5, t, .06); mot.f.frequency.setTargetAtTime(280 + 900 * r + 700 * c, t, .08); mot.g.gain.setTargetAtTime(.1 + .1 * c + .05 * r, t, .1); mot.sg.gain.setTargetAtTime(.25 * d + .12 * r, t, .08); }
+export const choc = v => { joue('tole', .5 * v, {p: .7}); joue('casse', .3 * v, {p: .8}); sourd(110, 40, .16, .5 * v); };
+
 /* ---------- les ennemis ---------- */
+export const sirene = () => { for (let i = 0; i < 3; i++) { bip(880, .12, .09, i * .24); bip(1175, .12, .09, .12 + i * .24); } joue('servo', .25, {p: 1.4}); };
 export const lunge = (k = 1) => { if (k > 1.5) { joue('pilon', .55, {p: .8}); joue('servo', .16, {p: .6}); } else joue('servo', .13, {p: R(.8, 1.2) / Math.sqrt(k), t: .5}); joue('fend', .3, {p: .62}); };
 export const vanish = () => { joue('casse', .34, {p: R(.8, 1.05), t: .8, fin: .3}); joue('tole', .3, {p: .7, d: .09}); joue('verrou', .2, {p: .7, d: .3}); };
 export const pas = (k, v) => joue(k > 1.5 ? 'pilon' : 'tole', v, {p: k > 1.5 ? .75 : 1.4, lp: k > 1.5 ? 1400 : 900, t: .3});
@@ -96,7 +115,6 @@ export const pas = (k, v) => joue(k > 1.5 ? 'pilon' : 'tole', v, {p: k > 1.5 ? .
 export const bolt = () => { joue('tir', .24, {p: .75}); sourd(240, 60, .12, .16); };
 export const burst = () => { joue('laser', .3, {p: .6, t: .7, fin: .3}); joue('grave', .42, {p: 1.3, t: .8, fin: .5}); sourd(140, 34, .35, .5); };
 export const ignite = () => { joue('verrou', .3); joue('champ', .17, {p: .8, t: .8, fin: .3}); };
-export const page = () => joue('page', .4);
 export const clic = () => joue('verrou', .14, {p: 1.3, i: 1});
 export const voice = who => { joue('ordi', .035, {p: who === 'hanna' ? 1.3 : .9, t: .22, lp: 2600}); };
 const DO = [[220, 330], [247, 370], [294, 440, 587]];
