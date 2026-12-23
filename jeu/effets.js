@@ -1,4 +1,4 @@
-/* Dernier Départ V21 : explosions, fumées, barils et caisses qui cassent, grenades. Tout le monde passe par un seul dessin de particules. */
+/* Dernier Départ V22 : explosions, fumées, barils et caisses qui cassent, grenades. Tout le monde passe par un seul dessin de particules. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';

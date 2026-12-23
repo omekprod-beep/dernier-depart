@@ -1,4 +1,4 @@
-/* Dernier Départ V21 : rencontres, objets, énigme, ombres */
+/* Dernier Départ V22 : rencontres, objets, énigme, ombres */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';

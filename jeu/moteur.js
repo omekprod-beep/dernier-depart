@@ -1,4 +1,4 @@
-/* Dernier Départ V17 : le moteur d'image. Occlusion, lumière dans l'air, reflets du sol mouillé, halo, étalonnage. */
+/* Dernier Départ V22 : le moteur d'image. Occlusion, lumière dans l'air, reflets du sol mouillé, halo, étalonnage. */
 import * as THREE from 'three';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -7,7 +7,8 @@ const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,
 export function image(renderer, scene, camera, sun) {
   const HF = {type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter}, Z = {value: null};
   const cu = {tD: {value: null}, iP: {value: new THREE.Matrix4()}, iV: {value: new THREE.Matrix4()}, P: {value: new THREE.Matrix4()}, cp: {value: V3(0, 0, 0)}, px: {value: new THREE.Vector2()}, uTime: G.time, uNt};
-  const LIB = `varying vec2 vUv;uniform sampler2D tD;uniform mat4 iP,iV,P;uniform vec3 cp;uniform vec2 px;uniform float uTime;${NOISE}${FB}vec3 vp(vec2 u){vec4 p=iP*vec4(vec3(u,texture2D(tD,u).r)*2.-1.,1.);return p.xyz/p.w;}\n`;
+  /* la profondeur se lit au centre exact d'un point de l'image : à demi taille on tombait pile entre deux rangées, et la carte graphique choisissait tantôt l'une, tantôt l'autre, d'où de fines bandes horizontales sur le sol */
+  const LIB = `varying vec2 vUv;uniform sampler2D tD;uniform mat4 iP,iV,P;uniform vec3 cp;uniform vec2 px;uniform float uTime;${NOISE}${FB}vec3 vp(vec2 u){vec2 s=vec2(textureSize(tD,0));vec2 t=clamp(floor(u*s+.02),vec2(0.),s-1.);vec4 p=iP*vec4(vec3((t+.5)/s,texelFetch(tD,ivec2(t),0).r)*2.-1.,1.);return p.xyz/p.w;}\n`;
   const mk = (f, u = {}) => new FullScreenQuad(new THREE.ShaderMaterial({uniforms: {...cu, ...u}, vertexShader: VS, fragmentShader: LIB + f, depthTest: false, depthWrite: false}));
   const qA = mk(`void main(){vec3 p=vp(vUv);if(p.z<-160.){gl_FragColor=vec4(1.);return;}vec3 dx=vp(vUv+vec2(px.x,0.))-p,dx2=p-vp(vUv-vec2(px.x,0.)),dy=vp(vUv+vec2(0.,px.y))-p,dy2=p-vp(vUv-vec2(0.,px.y));vec3 n=normalize(cross(abs(dx.z)<abs(dx2.z)?dx:dx2,abs(dy.z)<abs(dy2.z)?dy:dy2));float o=0.,a0=h21(gl_FragCoord.xy)*6.28;
 for(int i=0;i<11;i++){float t=(float(i)+.5)/11.,a=a0+float(i)*2.4,big=i%3==0?3.2:1.;float r=sqrt(t)*.75*big;vec2 u=vUv+vec2(cos(a),sin(a))*r*vec2(P[0][0],P[1][1])*.5/-p.z;vec3 d=vp(u)-p;float l=length(d);o+=max(0.,dot(n,d)/(l+.001)-.12)*smoothstep(1.6*big,.3,l);}gl_FragColor=vec4(vec3(mix(clamp(1.-o/11.*2.6,0.,1.),1.,smoothstep(100.,160.,-p.z))),-p.z);}`);

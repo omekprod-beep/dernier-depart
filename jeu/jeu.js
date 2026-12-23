@@ -1,4 +1,4 @@
-/* Dernier Départ V21 : la partie (règles, commandes, caméra, fin) */
+/* Dernier Départ V22 : la partie (règles, commandes, caméra, fin) */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
@@ -8,6 +8,7 @@ import * as DP from './depart.js';
 import * as FX from './effets.js';
 import {prog} from './kit.js';
 import {etape, fini} from './charge.js';
+import * as M from './manette.js';
 import {O, nom, action, enregistre, menu} from './reglages.js';
 const C = K.C, D18 = DP.D;
 const {camera, player, embers, U, H, R, sm, vn, LX, LZ, START} = W;
@@ -44,7 +45,7 @@ function use() { if (page) closePage(); else if (dlg) next(); else if (state ===
 const free_ = () => state === 'play' && !dlg && !page && fade <= 0 && !help && !map && !shot;
 const essouffle = () => { const e = $('souf'); e.classList.remove('vide'); void e.offsetWidth; e.classList.add('vide'); };
 const roll = () => { if (!free_()) return; if (C.souffle < .14) essouffle(); K.dodge(moveX, moveZ); }; let moveX = 0, moveZ = 0, help = false;
-let pause = false, refus = 0, ouvertA = -1e9; const lache = () => { if (document.pointerLockElement) document.exitPointerLock(); }, saisir = () => { try { cv.requestPointerLock({unadjustedMovement: true})?.catch?.(() => { try { cv.requestPointerLock()?.catch?.(() => {}); } catch (e) {} }); } catch (e) {} };
+let pause = false, refus = 0, ouvertA = -1e9; const lache = () => { if (document.pointerLockElement) document.exitPointerLock(); }, saisir = () => { if (M.P.actif) return; try { cv.requestPointerLock({unadjustedMovement: true})?.catch?.(() => { try { cv.requestPointerLock()?.catch?.(() => {}); } catch (e) {} }); } catch (e) {} };
 const showHelp = v => { if (v) menu.ouvre('touches', state === 'play'); else menu.ferme(); };
 menu.quand = (v, jeu) => { help = pause = v; if (v) { lache(); relache(); } else if (jeu && state === 'play' && !dlg && !page) saisir(); }; menu.recommence = () => { start(); };
 function relache() { C.gach = C.veut = C.neuf = false; K.guard(false); for (const k in tenu) tenu[k] = 0; }
@@ -102,7 +103,7 @@ function vole(dt, il) {
   pvx += (vx - pvx) * k; pvz += (vz - pvz) * k; const dx = pvx * dt, dz = pvz * dt; if (h > 75) { p.x += dx; p.z += dz; } else { const f = bouge(dx, dz); if (f < Math.hypot(dx, dz) * .4 && !sec(p.x + dx * 4, p.z + dz * 4)) { p.x += dx; p.z += dz; } }
   const y = W.appui(p.x, p.z, p.y + .5); cible.visible = y > .3; cible.position.set(p.x, y + .15, p.z); cible.scale.setScalar(Math.max(1, Math.min(7, (p.y - y) * .05)));
 }
-function arrivee() { S.propulse(true); flamme.visible = true; say(`Choisis ton quartier. ${nom('avancer')} ${nom('gauche')} ${nom('reculer')} ${nom('droite')} pour te diriger, ${nom('sauter')} pour planer, ${nom('glisser')} pour plonger.`, 7); }
+function arrivee() { S.propulse(true); flamme.visible = true; say(`Choisis ton quartier. ${[nom('avancer'), nom('gauche'), nom('reculer'), nom('droite')].join(' ').trim()} pour te diriger, ${nom('sauter')} pour planer, ${nom('glisser')} pour plonger.`, 7); }
 function atterri() { plane = false; cible.visible = false; flamme.visible = false; S.propulse(false); S.lunge(); for (let i = 0; i < 6; i++) W.dust(pp0().x + Math.sin(i) * .7, pp0().z + Math.cos(i) * .7); game.later(.8, () => say('Quatre places dans la fusée. Trouve un noyau, remplis ton sac, et monte avant les autres.', 7)); }
 const pp0 = () => player.position, flamme = new THREE.Group(); for (const x of [-.17, .17]) { const a = W.glow(.7, 1.9, 2.6, .55), b = W.glow(2.2, 2.4, 2.6, .24); a.position.set(x, .78, -.26); b.position.set(x, .92, -.26); flamme.add(a, b); } flamme.visible = false; player.add(flamme);
 function play() { state = 'play'; $('mk').hidden = $('carteB').hidden = false; document.body.classList.remove('cine'); $('cmd').hidden = !!lit; if (!free && !lit && !D18.on) game.later(.9, tutoStart); }
@@ -136,8 +137,10 @@ const tenu = {}, TAP = {
 for (let i = 0; i < 5; i++) TAP['a' + (i + 1)] = () => { if (free_()) prend(i); };
 const LACHE = {tirer: () => { C.gach = false; }, viser: () => { if (!O.bascule) C.veut = false; }, bouclier: () => K.guard(false)};
 const pouvoir = i => { if (!free_()) return; if (C.dons <= i) return; if (C.souffle < K.DONS[i].cost) essouffle(); K.don(i); };
-function appui(code) { const a = action(code); if (!a || tenu[a]) return !!a; tenu[a] = 1; if (state === 'play') TAP[a]?.(); return true; }
-function fin(code) { const a = action(code); if (!a) return; tenu[a] = 0; LACHE[a]?.(); }
+function pousse(a) { if (tenu[a]) return; tenu[a] = 1; if (state === 'play') TAP[a]?.(); }
+function leve(a) { tenu[a] = 0; LACHE[a]?.(); }
+function appui(code) { const a = action(code); if (a) pousse(a); return !!a; }
+function fin(code) { const a = action(code); if (a) leve(a); }
 addEventListener('keydown', e => { if (e.code === 'Escape' && performance.now() - ouvertA < 300) return; if (menu.touche(e)) return; if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') { if (state !== 'play') return; } keys[e.code] = 1;
   if (e.code === 'Escape') { if (map) showMap(false); else if (page) closePage(); else if (state === 'play' && !dlg && !help && !shot && !fade) { ouvertA = performance.now(); menu.ouvre('souris', true); } return; } if (e.code === 'Enter' && (state === 'menu' || state === 'end') && !$('play').disabled) { start(); return; } if (state === 'intro' && (e.code === 'Enter' || e.code === 'Space')) { st = INTRO; return; }
   if (state !== 'play') return; if (e.code === 'Enter' && (dlg || page)) use(); const pris = appui(e.code); if (pris || e.ctrlKey || e.code === 'Tab' || /^Arrow/.test(e.code)) e.preventDefault(); });
@@ -270,7 +273,7 @@ function miniCarte(dt) {
   const p = player.position, tourne = O.minicarte === 'tourne', R = 104, but = plane ? .62 : 1.45; mZ += (but - mZ) * Math.min(1, dt * 1.5); const k = mZ * MS / MF, th = tourne ? yaw : 0, [a, b] = mapXY(p.x, p.z, MF);
   mFond.style.transform = `translate(${R}px,${R}px) rotate(${th}rad) scale(${k}) translate(${-a}px,${-b}px)`; $('miniM').style.transform = `translate(-50%,-50%) rotate(${tourne ? 0 : -yaw}rad)`;
   if ((mT -= dt) > 0) return; mT = .05; const g = mG, D = 2, c = Math.cos(th), s = Math.sin(th); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 2 * R * D, 2 * R * D); g.setTransform(D, 0, 0, D, R * D, R * D);
-  const pt = (x, z, col, r, bord, forme) => { let dx = (x - p.x) * mZ, dz = (z - p.z) * mZ, u = dx * c - dz * s, v = dx * s + dz * c; const l = Math.hypot(u, v), m = R - 9; if (l > m) { if (!bord) return; u *= m / l; v *= m / l; } g.fillStyle = col; g.strokeStyle = '#0a1014'; g.lineWidth = 2; g.beginPath(); if (forme === 1) { g.moveTo(u, v - r * 1.5); g.lineTo(u + r, v + r); g.lineTo(u - r, v + r); g.closePath(); } else if (forme === 2) { g.moveTo(u, v - r * 1.3); g.lineTo(u + r * 1.3, v); g.lineTo(u, v + r * 1.3); g.lineTo(u - r * 1.3, v); g.closePath(); } else g.arc(u, v, r, 0, 7); g.stroke(); g.fill(); };
+  const pt = (x, z, col, r, bord, forme) => { let dx = (x - p.x) * mZ, dz = (z - p.z) * mZ, u = dx * c - dz * s, v = dx * s + dz * c; const l = Math.max(Math.abs(u), Math.abs(v)), m = R - 9; if (l > m) { if (!bord) return; u *= m / l; v *= m / l; } g.fillStyle = col; g.strokeStyle = '#0a1014'; g.lineWidth = 2; g.beginPath(); if (forme === 1) { g.moveTo(u, v - r * 1.5); g.lineTo(u + r, v + r); g.lineTo(u - r, v + r); g.closePath(); } else if (forme === 2) { g.moveTo(u, v - r * 1.3); g.lineTo(u + r * 1.3, v); g.lineTo(u, v + r * 1.3); g.lineTo(u - r * 1.3, v); g.closePath(); } else g.arc(u, v, r, 0, 7); g.stroke(); g.fill(); };
   for (const l of W.LIEUX) pt(l.x, l.z, '#ffd27d', 4, plane, 2); if (!C.lock) for (const q of D18.on ? DP.points(p) : V.points(lit)) pt(q.x, q.z, COUL[q.k] || '#c4d2ea', 3.6, false);
   for (const f of K.foes) if (f.live && Math.hypot(f.x - p.x, f.z - p.z) < 38) pt(f.x, f.z, '#ff4a30', 3.6, false); pt(LX, LZ, '#fff3df', 5.5, true, 1); if (goal && !plane) pt(goal.x, goal.z, '#ffc766', 5.5, true, 2);
   let n = 'L\'avenue', d0 = 1e9; for (const l of QUARTIERS) { const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < 46 && d < d0) { d0 = d; n = l.n; } } if (d0 > 1e8) n = Math.abs(p.x) < 34 && Math.abs(p.z) < 90 ? n : ''; txt('miniN', n);
@@ -315,10 +318,10 @@ export function update(dt) {
   if (state === 'play' && !busy) {
     if (!free) gt += dt;
     if (C.recul) { pitch = tilt(pitch - C.recul); yaw += (Math.random() - .5) * C.recul * .7; recup += C.recul * .55; C.recul = 0; } else if (recup > 0 && C.feuT > .16) { const q = Math.min(recup, dt * .35); recup -= q; pitch = tilt(pitch + q); }
-    const on = (a, b) => tenu[a] || keys[b] ? 1 : 0, ix = on('droite', 'ArrowRight') - on('gauche', 'ArrowLeft'), iz = on('avancer', 'ArrowUp') - on('reculer', 'ArrowDown'), il = Math.min(1, Math.hypot(ix, iz)), gun = C.arme < 4;
+    const on = (a, b) => tenu[a] || keys[b] ? 1 : 0, ix = on('droite', 'ArrowRight') - on('gauche', 'ArrowLeft') + M.P.lx, iz = on('avancer', 'ArrowUp') - on('reculer', 'ArrowDown') - M.P.ly, il = Math.min(1, Math.hypot(ix, iz)), gun = C.arme < 4;
     const vise = C.visee > .3 || C.gach || C.feuT < .5, run = tenu.courir && iz > 0 && !vise && C.rech <= 0, acc = tenu.glisser && !glis && air <= 0, m = C.visee > .05 || C.gach || C.feuT < 1.8 || C.hunt > .15 || C.rech > 0 ? 1 : 0; C.montre = (C.montre || 0) + (m - (C.montre || 0)) * Math.min(1, dt * (m ? 16 : 5)); const cap = yaw + Math.PI;
     if (il > .08) {
-      const a = Math.atan2(ix, iz), dx = -Math.sin(yaw) * Math.cos(a) + Math.cos(yaw) * Math.sin(a), dz = -Math.cos(yaw) * Math.cos(a) - Math.sin(yaw) * Math.sin(a); want = (run ? 8.6 : acc ? 2.7 : 5.6) * (C.vit || 1) * (C.guard > .3 ? .45 : 1) * (C.atk ? .35 : 1) * (1 - .38 * C.visee); idle = 0; moveX = dx; moveZ = dz;
+      const a = Math.atan2(ix, iz), dx = -Math.sin(yaw) * Math.cos(a) + Math.cos(yaw) * Math.sin(a), dz = -Math.cos(yaw) * Math.cos(a) - Math.sin(yaw) * Math.sin(a); want = (run ? 8.6 : acc ? 2.7 : 5.6) * (C.vit || 1) * (C.guard > .3 ? .45 : 1) * (C.atk ? .35 : 1) * (1 - .38 * C.visee) * (run ? 1 : Math.max(.3, il)); idle = 0; moveX = dx; moveZ = dz;
     }
     if (plane) { want = 0; vole(dt, il);  flamme.children.forEach((q, i) => q.scale.setScalar((i % 2 ? .24 : .55) * (.8 + .4 * Math.random()) * (vy > -9 ? 1.5 : 1))); if (S.pousse) S.pousse(Math.min(1, 1.2 + vy / 14)); }
     elan = air > 0 ? elan * Math.exp(-dt * .9) : elan * Math.exp(-dt * 7); const av0 = pp.x, av1 = pp.z; if (veutG > 0 && air <= 0) { veutG = 0; glisse(); }
@@ -406,13 +409,20 @@ export function update(dt) {
   { let nz = 0; if (U.uNuit.value > .05) for (const q of W.NEON) nz = Math.max(nz, 1 - Math.hypot(q.p.x - pp.x, q.p.z - pp.z) / 11); S.weather(U.uStorm.value, gust, nz * U.uNuit.value, 0); } S.music(W.heure.v, lit, D18.on ? 1 - D18.t / DP.DUREE : n * .2, state === 'menu' || state === 'end' && !lit);
 }
 let last = performance.now(), hold = false;
-function loop(now) { requestAnimationFrame(loop); if (hold) return; let dt = Math.min((now - last) / 1000, .05); if (C.stop > 0) { C.stop -= dt; dt *= .06; } const raw = (now - last) / 1000; last = now; const t0 = performance.now(); update(Math.max(dt, .001)); W.draw(state === 'play' ? 1 : .35); cC += performance.now() - t0; W.adapt(raw); if (compteur) compte(raw); }
+function loop(now) { requestAnimationFrame(loop); if (hold) return; let dt = Math.min((now - last) / 1000, .05); if (C.stop > 0) { C.stop -= dt; dt *= .06; } const raw = (now - last) / 1000; last = now; const t0 = performance.now(); M.lis(Math.min(raw, .05)); M.ressent(C, C.arme); update(Math.max(dt, .001)); W.draw(state === 'play' ? 1 : .35); cC += performance.now() - t0; W.adapt(raw); if (compteur) compte(raw); }
 /* F3 : images par seconde, pire image des deux dernières secondes, niveau d'image et carte graphique */
 let cC = 0; let compteur = null, cT = 0, cN = 0, cP = 0; function compte(dt) { cT += dt; cN++; cP = Math.max(cP, dt); if (cT < 1) return; compteur.textContent = `${Math.round(cN / cT)} images par seconde\nImage la plus lente : ${Math.round(cP * 1000)} ms\nQualité : ${W.quality.nom}, ${Math.round(W.renderer.domElement.width)} × ${Math.round(W.renderer.domElement.height)}\nCalcul : ${(cC / Math.max(1, cN)).toFixed(1)} ms par image, ${W.renderer.info.render.calls} dessins\n${W.carte.replace(/ANGLE \(|Direct3D.*$/g, '')}`; cT = cN = cP = cC = 0; }
 addEventListener('keydown', e => { if (e.code !== 'F3') return; e.preventDefault(); O.compteur = !O.compteur; enregistre(); montreCompteur(); });
 function montreCompteur() { if (!O.compteur === !compteur) return; if (compteur) { compteur.remove(); compteur = null; } else { compteur = document.createElement('div'); compteur.id = 'cpt'; compteur.textContent = 'Mesure…'; document.body.append(compteur); cT = cN = cP = cC = 0; } } montreCompteur();
+/* ce que la manette sait faire dans le jeu */
+{ const o = V3(0, 0, 0), d = V3(0, 0, 0), E = K.foes.map((f, id) => ({id, f, x: 0, y: 0, z: 0, r: .5, bas: 0, haut: 1, portee: 60})), L = [];
+  const ennemis = () => { L.length = 0; const A = K.FEUX[C.arme], po = !A ? 7 : A.lunette ? 120 : A.pl ? 24 : 60; for (const e of E) { const f = e.f; if (!f.live || f.dying) continue; const k = K.KIND[f.kind], g = H(f.x, f.z) + (k.bas || 0); e.x = f.x; e.z = f.z; e.r = k.r; e.bas = g + (k.h - (k.bas || 0)) * .3; e.haut = g + (k.h - (k.bas || 0)) * .92; e.y = (e.bas + e.haut) / 2; e.portee = po; L.push(e); } return L; };
+  M.branche({pousse, leve, arme, ennemis, suite: use, action: () => !!cur, vol: () => plane, oeil: () => mireO, heros: () => player.position, feu: () => !C.down && !plane, vise: v => { if (v) { if (O.bascule) C.veut = !C.veut; else C.veut = true; } else if (!O.bascule) C.veut = false; },
+    visible: e => { d.set(e.x, e.y, e.z).sub(mireO); const l = d.length(); d.divideScalar(l); const t0 = Math.min(D * .8, l * .5); return W.rayon(o.copy(mireO).addScaledVector(d, t0), d, l) > l - t0 - e.r - .4; }, vue: () => ({yaw, pitch, visee: C.visee, zoom: camera.fov / fovB, lunette: !!K.FEUX[C.arme]?.lunette}), tourne: (a, b) => { yaw += a; pitch = tilt(pitch + b); },
+    carte: v => showMap(v), ferme: () => { if (page) closePage(); else if (dlg) next(); }, passe: () => { if (state === 'intro') st = INTRO; }, pause: () => { if (map) showMap(false); if (state === 'play' && !shot && !fade && !menu.ouvert) { if (page) closePage(); menu.ouvre('manette', true); } },
+    mode: () => menu.ouvert ? 'reg' : !$('planque').hidden ? 'planque' : state === 'menu' ? 'menu' : state === 'end' ? 'end' : state === 'intro' ? 'intro' : state !== 'play' ? 'rien' : map ? 'carte' : dlg || page ? 'lire' : shot || fade > 0 ? 'rien' : 'jeu'}); }
 /* accès pour les essais automatiques */
-window.__phare = {TAP, DP, FX, setJeu, jump, arme, prend, glisse, appui, fin, tenu, menu, O, mire, light, get glis() { return glis; }, get yaw() { return yaw; }, set lit(v) { litT = v; }, set state(v) { state = v; }, set stT(v) { st = v; }, get air() { return air; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, get goal() { return goal; }, get shot() { return shot; }, showMap, setMode, K, C, roll, get tuto() { return tuto; }, tutoEnd, upd: update, V, game, use, next, get dlg() { return dlg; }, get page() { return page; }, hold: v => { hold = v; W.quality.auto = !v && qual === 'auto'; }, step: (t, d = .05) => { for (let i = 0; i < t / d; i++) update(d); W.draw(state === 'play' ? 1 : .35); W.draw(state === 'play' ? 1 : .35); }, start, skip: () => { st = INTRO; }, keys, player, embers, W, get state() { return state; }, set yaw(v) { yaw = v; }, set gt(v) { gt = v; }};
+window.__phare = {M, TAP, DP, FX, setJeu, jump, arme, prend, glisse, appui, fin, tenu, menu, O, mire, light, get glis() { return glis; }, get yaw() { return yaw; }, set lit(v) { litT = v; }, set state(v) { state = v; }, set stT(v) { st = v; }, get air() { return air; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, get goal() { return goal; }, get shot() { return shot; }, showMap, setMode, K, C, roll, get tuto() { return tuto; }, tutoEnd, upd: update, V, game, use, next, get dlg() { return dlg; }, get page() { return page; }, hold: v => { hold = v; W.quality.auto = !v && qual === 'auto'; }, step: (t, d = .05) => { for (let i = 0; i < t / d; i++) update(d); W.draw(state === 'play' ? 1 : .35); W.draw(state === 'play' ? 1 : .35); }, start, skip: () => { st = INTRO; }, keys, player, embers, W, get state() { return state; }, set yaw(v) { yaw = v; }, set gt(v) { gt = v; }};
 setQual(qual, true);
 /* le chargement : modèles, puis ville, habitants et matières, chaque étape fait avancer la barre */
 const souffle = () => new Promise(r => setTimeout(r, 40)); let vus = 0; prog.on = () => { vus = Math.max(vus, prog.n / Math.max(prog.t, 24)); etape(.04 + vus * .56, vus < .5 ? 'Arrivée des habitants et des machines' : vus < 1 ? 'Construction des quartiers' : ''); };

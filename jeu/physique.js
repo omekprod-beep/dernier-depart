@@ -1,4 +1,4 @@
-/* Dernier Départ V21 : la physique du joueur. Les murs, les voitures, les épaves et les caisses sont touchés sur leur vraie forme,
+/* Dernier Départ V22 : la physique du joueur. Les murs, les voitures, les épaves et les caisses sont touchés sur leur vraie forme,
    celle qu'on voit : rien d'invisible, et on tient debout sur tout ce qui est plat. */
 import * as THREE from 'three';
 import {MeshBVH, CENTER} from './bvh.js';
@@ -12,7 +12,7 @@ export function ajoute(g, m4 = null, tout = false) {
 }
 /* tout ranger dans un arbre, pour ne tester que ce qui est à côté */
 export function construis() {
-  let n = 0, q = 0; for (const [g] of tas) { n += g.attributes.position.count; q += g.index ? g.index.count : g.attributes.position.count; } const a = new Float32Array(n * 3), ix = new Uint32Array(q); let v = 0, w = 0;
+  if (window.__audit) window.__pieces = tas.slice(); let n = 0, q = 0; for (const [g] of tas) { n += g.attributes.position.count; q += g.index ? g.index.count : g.attributes.position.count; } const a = new Float32Array(n * 3), ix = new Uint32Array(q); let v = 0, w = 0;
   for (const [g, m] of tas) { const p = g.attributes.position, N = p.count, I = g.index?.array, e = I ? I.length : N; if (m) for (let i = 0; i < N; i++) { v1.fromBufferAttribute(p, i).applyMatrix4(m); a[(v + i) * 3] = v1.x; a[(v + i) * 3 + 1] = v1.y; a[(v + i) * 3 + 2] = v1.z; } else a.set(p.array, v * 3); for (let i = 0; i < e; i++) ix[w++] = v + (I ? I[i] : i); v += N; }
   tas.length = 0; geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(a, 3)); geo.setIndex(new THREE.BufferAttribute(ix, 1)); bvh = new MeshBVH(geo, {strategy: CENTER, maxLeafTris: 8, maxDepth: 60}); return q / 3;
 }
