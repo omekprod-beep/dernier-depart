@@ -1,4 +1,4 @@
-/* Dernier Départ V19 : les réglages. Touches au choix, souris, son, image. Tout est gardé sur l'ordinateur du joueur. */
+/* Dernier Départ V20 : les réglages. Touches au choix, souris, son, image. Tout est gardé sur l'ordinateur du joueur. */
 const $ = id => document.getElementById(id);
 const DEFAUT = {souris: 1, visee: .8, inverse: false, bascule: false, general: 1, musique: .8, effets: 1, ambiance: .8, champ: 60, secousses: true, chiffres: true};
 const BASE = {avancer: 'KeyW', reculer: 'KeyS', gauche: 'KeyA', droite: 'KeyD', courir: 'ShiftLeft', sauter: 'Space', glisser: 'ControlLeft', tirer: 'Mouse0', viser: 'Mouse2', recharger: 'KeyR', a1: 'Digit1', a2: 'Digit2', a3: 'Digit3', a4: 'Digit4', a5: 'Digit5', suivante: 'KeyX', agir: 'KeyE', esquiver: 'KeyQ', bouclier: 'KeyC', p1: 'KeyF', p2: 'KeyG', p3: 'KeyV', grenade: 'KeyT', carte: 'Semicolon', aide: 'KeyH'};
@@ -15,9 +15,9 @@ navigator.keyboard?.getLayoutMap?.().then(m => { for (const [c, k] of m) if (/^K
 export const enregistre = () => { try { localStorage.setItem('depart-options', JSON.stringify(O)); localStorage.setItem('depart-touches', JSON.stringify(perso)); } catch (e) {} };
 
 let attend = null, ouvert = false, jeu = false, onglet = 'souris', img = null; const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-export const menu = {quand: null, change: null, recommence: null,
+export const menu = {quand: null, change: null, recommence: null, quitte: null,
   image(Q, lire, mettre) { img = [Q, lire, mettre]; },
-  ouvre(o, enJeu) { onglet = o || onglet; jeu = enJeu; ouvert = true; $('reg').hidden = false; $('regT').textContent = jeu ? 'Pause' : 'Réglages'; $('regR').textContent = jeu ? 'Reprendre' : 'Fermer'; $('regN').hidden = !jeu; touches(); dessine(); this.quand?.(true, jeu); },
+  ouvre(o, enJeu) { onglet = o || onglet; jeu = enJeu; ouvert = true; $('reg').hidden = false; $('regT').textContent = jeu ? 'Pause' : 'Réglages'; $('regR').textContent = jeu ? 'Reprendre' : 'Fermer'; $('regN').hidden = $('regQ').hidden = !jeu; sur(false); touches(); dessine(); this.quand?.(true, jeu); },
   ferme() { if (!ouvert) return; ouvert = false; attend = null; $('reg').hidden = true; enregistre(); this.quand?.(false, jeu); },
   get ouvert() { return ouvert; },
   /* une touche tapée pendant que le menu est ouvert ; vrai si elle est prise */
@@ -38,4 +38,6 @@ function touches() { const f = (i, t) => { const e = $(i); if (e) e.textContent 
 /* un bouton de souris choisi comme touche */
 addEventListener('mousedown', e => { if (!ouvert || !attend) return; if (e.button === 0 && e.target.closest?.('#regC .to button, #regO, #regR')) return; e.preventDefault(); e.stopPropagation(); lie(attend, 'Mouse' + e.button); attend = null; dessine(); }, true);
 for (const b of $('regO').children) b.onclick = () => { onglet = b.dataset.o; attend = null; b.blur(); dessine(); };
-$('regR').onclick = () => menu.ferme(); $('regN').onclick = () => { menu.ferme(); menu.recommence?.(); }; touches();
+$('regR').onclick = () => menu.ferme(); $('regN').onclick = () => { menu.ferme(); menu.recommence?.(); };
+/* quitter demande un deuxième clic : le butin de la partie est perdu */
+let surQ = false; function sur(v) { surQ = v; $('regQ').textContent = v ? 'Oui, abandonner la partie' : 'Quitter la partie'; } $('regQ').onclick = e => { e.currentTarget.blur(); if (!surQ) { sur(true); return; } jeu = false; menu.ferme(); menu.quitte?.(); }; touches();

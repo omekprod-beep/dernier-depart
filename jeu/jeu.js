@@ -1,4 +1,4 @@
-/* Dernier Départ V19 : la partie (règles, commandes, caméra, fin) */
+/* Dernier Départ V20 : la partie (règles, commandes, caméra, fin) */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
@@ -82,14 +82,19 @@ function reset(joue) {
   dlg = page = cur = null; todo = []; fade = 0; $('dlg').hidden = $('page').hidden = $('act').hidden = $('tuto').hidden = $('boss').hidden = true; tuto = null; goal = shot = null; stick = -1; map = false; $('carte').hidden = true; for (const k in seen) delete seen[k]; $('ship').hidden = !K.MODE.navire; $('feu').style.opacity = 1; V.reset();
   gt = n = lit = litT = st = warned = 0; hint = -9; waves = []; free = false; LINES.forEach(l => l.done = 0); LINES2.forEach(l => l.done = 0); W.clearReveal();
   player.position.set(START.x, H(START.x, START.z), START.z); player.rotation.y = Math.PI; yaw = 0; pitch = .08; speed = 0; glis = null; elan = vrille = 0; saut2 = false; relache();
-  repose(); V.npc.gardien.root.visible = false; W.horloge('DERNIER DÉPART', 'CE SOIR'); U.uStorm.value = .15; air = vy = airP = 0; W.setLamp(0, 0);
+  repose(); V.npc.gardien.root.visible = false; W.horloge('DERNIER DÉPART', 'CE SOIR'); U.uStorm.value = .15; air = vy = airP = 0; vol = plane = false; flamme.visible = false; S.propulse(false); monte = null; surs.length = 0; ancreT = 0; W.setLamp(0, 0);
   document.querySelectorAll('#embers span').forEach(s => s.classList.remove('on')); $('ship').classList.remove('warn'); $('ship').style.opacity = 1; $('shipbar').style.width = '0%';
-  if (dep) { V.libere(); const s = DP.commence(game); player.position.set(s.x, H(s.x, s.z), s.z); player.rotation.y = s.ry; yaw = s.ry - Math.PI; h0 = [.1, .55, .95, 1.5][Math.random() * 4 | 0]; W.heure.but = h0; }
+  if (dep) { V.libere(); const s = DP.commence(game); player.position.set(s.x, H(s.x, s.z) + 92, s.z); vol = plane = true; vy = -9; air = 92; pitch = .5; player.rotation.y = s.ry; yaw = s.ry - Math.PI; h0 = [.1, .55, .95, 1.5][Math.random() * 4 | 0]; W.heure.but = h0; }
 }
 let mortD = false, rel = null, h0 = 0;
 function start() {
-  S.init(); reset(true); state = 'intro'; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('cmd').hidden = true; document.body.classList.add('cine'); W.cut();
+  S.init(); reset(true); state = 'intro'; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('cmd').hidden = true; document.body.classList.add('cine'); W.cut(); rc = 1;
+  /* mode Départ : on arrive du ciel, on voit toute la ville et on choisit où se poser */
+  if (D18.on) { play(); arrivee(); }
 }
+function arrivee() { S.propulse(true); flamme.visible = true; say(`Choisis où atterrir. Dirige-toi avec ${nom('avancer')} ${nom('gauche')} ${nom('reculer')} ${nom('droite')}.`, 7); }
+function atterri() { plane = false; flamme.visible = false; S.propulse(false); S.lunge(); for (let i = 0; i < 6; i++) W.dust(pp0().x + Math.sin(i) * .7, pp0().z + Math.cos(i) * .7); game.later(.8, () => say('Quatre places dans la fusée. Trouve un noyau, remplis ton sac, et monte avant les autres.', 7)); }
+const pp0 = () => player.position, flamme = new THREE.Group(); for (const x of [-.17, .17]) { const a = W.glow(.7, 1.9, 2.6, .55), b = W.glow(2.2, 2.4, 2.6, .24); a.position.set(x, .78, -.26); b.position.set(x, .92, -.26); flamme.add(a, b); } flamme.visible = false; player.add(flamme);
 function play() { state = 'play'; $('mk').hidden = $('carteB').hidden = false; document.body.classList.remove('cine'); $('cmd').hidden = !!lit; if (!free && !lit && !D18.on) game.later(.9, tutoStart); }
 function finish(win) {
   state = 'end'; document.body.classList.remove('cine'); $('sub').style.opacity = 0; subT = 0; if (document.pointerLockElement) document.exitPointerLock();
@@ -108,6 +113,9 @@ function bilan() {
 function planque() { $('plF').textContent = DP.P.f; $('plR').textContent = DP.P.parties ? `${DP.P.departs} départ${DP.P.departs > 1 ? 's' : ''} réussi${DP.P.departs > 1 ? 's' : ''} sur ${DP.P.parties}. Meilleur butin : ${DP.P.record}.` : 'Réussis un départ pour garder ton butin.'; $('plL').replaceChildren(...Object.entries(DP.AME).map(([k, a]) => { const n = DP.P.a[k] || 0, e = document.createElement('div'), b = document.createElement('button'), t = document.createElement('div'), h = document.createElement('b'), p = document.createElement('small'), q = document.createElement('span'); h.textContent = a.n; p.textContent = a.d; for (let i = 0; i < a.max; i++) { const o = document.createElement('i'); if (i < n) o.className = 'on'; q.append(o); } t.append(h, p, q); const v = a.il && !DP.P.a[a.il]; b.textContent = n >= a.max ? 'Acquis' : v ? 'Verrouillé' : DP.prix(k); b.disabled = n >= a.max || !!v || DP.P.f < DP.prix(k); b.onclick = () => { if (DP.achete(k)) { S.init(); S.coffre(); planque(); } }; e.append(t, b); return e; })); }
 for (const b of ['plB', 'plB2']) $(b).onclick = e => { planque(); $('planque').hidden = false; e.currentTarget.blur(); }; $('plX').onclick = () => { $('planque').hidden = true; };
 $('play').onclick = $('again').onclick = start;
+/* retour au menu principal, sans fermer le jeu */
+function accueil() { if (document.pointerLockElement) document.exitPointerLock(); relache(); K.clear(); reset(false); state = 'menu'; lit = 0; $('sub').style.opacity = 0; subT = 0; document.body.classList.remove('cine', 'dep'); for (const i of ['end', 'hud', 'mk', 'carteB', 'act', 'cmd', 'tuto', 'boss', 'mire', 'lunette']) $(i).hidden = true; $('menu').hidden = false; W.cut(); snap(); }
+menu.quitte = accueil; $('endM').onclick = accueil;
 $('walk').onclick = () => { free = true; repose(); V.finale(); W.horloge('DERNIER DÉPART', 'À BORD'); $('end').hidden = true; player.position.set(-.4, 0, LZ + 16); player.position.y = H(-.4, LZ + 16); player.rotation.y = Math.PI; yaw = 0; pitch = .1; W.cut(); snap(); play(); say('La fusée attend encore. Fais tes adieux à la ville.', 5); };
 $('snd').onclick = e => { $('snd').classList.toggle('off', S.toggle()); e.currentTarget.blur(); };
 
@@ -137,7 +145,7 @@ const sol = () => { const x = player.position.x, z = player.position.z; return W
 let air = 0, vy = 0, airP = 0, top = 0, saut2 = false, vrille = 0, glis = null, elan = 0, glisT = 0, veutG = 0, hautC = 1.62, recup = 0;
 /* saut, puis second saut en l'air, poussé par le réacteur dorsal */
 function jump() { if (page) closePage(); else if (dlg) next(); else if (free_() && C.dash <= 0 && !C.down) {
-  if (air <= 0) { vy = 8.2; air = .01; top = 0; saut2 = false; C.stat.jump++; if (glis) { elan = glis.v; glis = null; } S.saut(); }
+  if (monte || plane) return; if (!vol) { if ((moveX || moveZ) && rebord(moveX, moveZ)) return; vol = true; vy = 8.2; air = .01; top = 0; saut2 = false; C.stat.jump++; if (glis) { elan = glis.v; glis = null; } S.saut(); }
   else if (!saut2 && !C.plunge) { saut2 = true; vy = 8.8; vrille = 1; C.stat.saut2++; C.burst = Math.max(C.burst, .5); W.burst(tv.copy(U.uLP.value).setY(U.uLP.value.y - .3).clone(), 14); S.saut2(); } else return;
   K.guard(false); C.atk = null; } }
 /* glissade : on garde son élan, les pentes accélèrent */
@@ -146,13 +154,30 @@ function prend(i) { if (!C.sac[i]) { say('Emplacement vide. ' + ['', 'Le fusil �
 function arme(d) { if (!free_()) return; let i = C.arme; do i = (i + d + 5) % 5; while (!C.sac[i]); K.arme(i); }
 /* la ligne de visée : elle part de l'œil de la caméra et passe par le centre de l'écran */
 const mireO = V3(0, 0, 0), mireD = V3(0, 0, -1); const mire = () => ({o: mireO, d: mireD}); Object.assign(game, {mire, bouche: (i, o) => V.npc.marcheur.bouche(i, o), cap: () => yaw + Math.PI});
-const bouge = (dx, dz) => W.avance(player.position, dx, dz, .42, air > .75);
+/* le corps : debout, accroupi ou en l'air ; il suit la vraie forme du décor et s'accroche aux rebords qu'il peut atteindre */
+let vol = false, monte = null, plane = false; const surs = [];
+const bouge = (dx, dz) => W.marche(player.position, dx, dz, glis || tenu.glisser ? 1.05 : 1.75);
+function rebord(dx, dz) { const p = player.position; for (const d of [.55, .85]) { const x = p.x + dx * d, z = p.z + dz * d, y = W.appui(x, z, p.y + 2.05), h = y - p.y; if (W.appui.dur && h > .55 && h < 2 && W.debout(x, z, y) && !W.plafond(p, y + .3)) { monte = {t: 0, d: .2 + h * .1, a: p.clone(), b: V3(x, y, z)}; vol = false; vy = air = 0; glis = null; C.plunge = false; S.saut(); return true; } } return false; }
+/* ne jamais rester prisonnier : si on pousse sans avancer nulle part, on revient au dernier endroit sûr */
+const ancre = V3(0, 0, 0); let ancreT = 0;
+/* enfermé ? on explore à pas de fourmi autour de soi ; si rien ne mène à plus de trois mètres, c'est un piège du décor */
+const fouille = {q: null, n: 0, x: 0, y: 0, z: 0, vu: null}, fourmi = V3(0, 0, 0);
+function guette(x, y, z) { Object.assign(fouille, {q: [[x, y, z]], n: 0, x, y, z, vu: new Set()}); }
+/* un pas de recherche par image, pour ne jamais ralentir le jeu : vrai si enfermé, faux si libre, rien tant qu'on ne sait pas */
+function cherche() { const f = fouille, p = fourmi, [x, y, z] = f.q.pop(); for (let k = 0; k < 8; k++) { p.set(x, y, z); for (let s = 0; s < 2; s++) { W.marche(p, Math.sin(k * .785) * .2, Math.cos(k * .785) * .2); p.y = W.appui(p.x, p.z, p.y + .56); } if (Math.hypot(p.x - f.x, p.z - f.z) > 3) { f.q = null; return false; } const c = Math.round(p.x * 3) + ',' + Math.round(p.z * 3); if (!f.vu.has(c)) { f.vu.add(c); f.q.push([p.x, p.y, p.z]); } } if (++f.n > 220) { f.q = null; return false; } if (!f.q.length) { f.q = null; return true; } }
+const piege = (x, y, z) => { guette(x, y, z); let r; while (r === undefined) r = cherche(); return r; };
+function secours(dt, fait) {
+  const p = player.position; if (!vol && !monte && W.debout(p.x, p.z, p.y)) { const s = surs[surs.length - 1]; if (!s || Math.hypot(s.x - p.x, s.z - p.z) > 1.5) { surs.push(p.clone()); if (surs.length > 14) surs.shift(); } }
+  if (Math.hypot(p.x - ancre.x, p.z - ancre.z) > 1.8 || Math.abs(p.y - ancre.y) > 1.2) { ancre.copy(p); ancreT = 0; fouille.q = null; return; } if (fouille.q) { if (cherche() !== true) return; } else { if (!moveX && !moveZ || plane || monte) return; if ((ancreT += dt) < 2.2) return; ancreT = 0; guette(p.x, p.y, p.z); return; }
+  let s = null; while (surs.length) { const q = surs.pop(); if (Math.hypot(q.x - p.x, q.z - p.z) > 1.6 && !piege(q.x, q.y, q.z)) { s = q; break; } } if (!s) for (let k = 0; k < 40 && !s; k++) { const a = k * 2.4, r = 3 + k * .5, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = H(x, z); if (y > .5 && W.debout(x, z, y) && !piege(x, y, z)) s = V3(x, y, z); }
+  if (s) { p.copy(s); vol = false; air = vy = 0; glis = null; }
+}
 
 /* ---------- caméra ---------- */
 const hd0 = V3(0, 0, 0); let rc = 1;
 const pv0 = V3(0, 0, 0); let D = 3.6, fovB = 60, transT = 0;
-function gameCam(p, l) {
-  const pp = player.position, v = C.visee, A = K.FEUX[C.arme], lun = A?.lunette ? sm(.45, .85, v) : 0, s = Math.sin(yaw), c = Math.cos(yaw), q = Math.cos(pitch); mireD.set(-s * q, -Math.sin(pitch), -c * q); D = (3.7 - 1.55 * v) * (1 - lun) + .02; const off = (.7 + .04 * v) * (1 - lun);
+let recul0 = 0; function gameCam(p, l) {
+  const pp = player.position, v = C.visee, A = K.FEUX[C.arme], lun = A?.lunette ? sm(.45, .85, v) : 0, s = Math.sin(yaw), c = Math.cos(yaw), q = Math.cos(pitch); mireD.set(-s * q, -Math.sin(pitch), -c * q); recul0 += ((plane ? 2.6 : 0) - recul0) * .05; D = (3.7 - 1.55 * v + recul0) * (1 - lun) + .02; const off = (.7 + .04 * v) * (1 - lun);
   pv0.set(pp.x, pp.y + hautC + .12, pp.z); p.copy(pv0).addScaledVector(mireD, -D); p.x += c * off; p.z -= s * off; p.y += .12 * (1 - v); const tx = p.x - LX, tz = p.z - LZ, td = Math.hypot(tx, tz) || 1; if (td < 8 && p.y < W.lampY + 4) { p.x = LX + tx / td * 8; p.z = LZ + tz / td * 8; } p.y = Math.max(p.y, H(p.x, p.z) + .3);
   const k = W.recul(pv0, p); rc += (k - rc) * (k < rc ? 1 : .09); if (rc < .995) { p.lerpVectors(pv0, p, rc); p.y = Math.max(p.y, H(p.x, p.z) + .3); } mireO.copy(p); l.copy(p).addScaledVector(mireD, 20);
 }
@@ -194,17 +219,18 @@ const pool = [], pv = new THREE.Vector3(); let pn = 0;
 function mark(x, y, z, t, cls, main) {
   pv.set(x, y, z).project(camera); const back = pv.z > 1; let sx = (pv.x * .5 + .5) * innerWidth, sy = (.5 - pv.y * .5) * innerHeight, out = back || sx < 34 || sx > innerWidth - 34 || sy < 120 || sy > innerHeight - 110;
   if (out && !main) return; let e = pool[pn]; if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><span></span>'; $('mk').append(e); pool.push(e); } pn++;
-  let a = 0; if (out) { let dx = sx - innerWidth / 2, dy = sy - innerHeight / 2; if (back) { dx = -dx; dy = Math.abs(dy) + innerHeight * .3; } a = Math.atan2(dy, dx); const hw = innerWidth / 2 - 62, top = innerHeight / 2 - 150, bot = innerHeight / 2 - 130, k = Math.min(hw / Math.max(1e-3, Math.abs(dx)), (dy < 0 ? top : Math.max(20, bot)) / Math.max(1e-3, Math.abs(dy))); sx = innerWidth / 2 + dx * k; sy = innerHeight / 2 + dy * k; }
-  const c = cls + (out ? ' out' : ''); if (e.className !== c) e.className = c; e.hidden = false; e.style.transform = `translate(${sx | 0}px,${sy | 0}px) translate(-50%,-50%)`; e.firstChild.style.transform = out ? `rotate(${a}rad)` : ''; if (e.lastChild.textContent !== t) e.lastChild.textContent = t;
+  let a = 0; if (out) { let dx = sx - innerWidth / 2, dy = sy - innerHeight / 2; if (back) { dx = -dx; dy = Math.abs(dy) + innerHeight * .3; } a = Math.atan2(dy, dx); const hw = innerWidth / 2 - 92, top = innerHeight / 2 - 150, bot = innerHeight / 2 - 130, k = Math.min(hw / Math.max(1e-3, Math.abs(dx)), (dy < 0 ? top : Math.max(20, bot)) / Math.max(1e-3, Math.abs(dy))); sx = innerWidth / 2 + dx * k; sy = innerHeight / 2 + dy * k; }
+  { const cx = Math.abs(sx - innerWidth / 2), o = cx < 170 && sy < 165 || subT > 0 && cx < 300 && Math.abs(sy - innerHeight * .755) < 48 ? '.2' : '1'; if (e.style.opacity !== o) e.style.opacity = o; } const c = cls + (out ? ' out' : ''); if (e.className !== c) e.className = c; e.hidden = false; e.style.transform = `translate(${sx | 0}px,${sy | 0}px) translate(-50%,-50%)`; e.firstChild.style.transform = out ? `rotate(${a}rad)` : ''; if (e.lastChild.textContent !== t) e.lastChild.textContent = t;
 }
 function guide(dt, near, on) {
   const old = goal && goal.k; goal = lit || state !== 'play' ? null : objective(near); pn = 0; beam.visible = !!goal && !C.lock; const pp = player.position;
   if (goal) {
     if (goal.k !== old) { goalT = 0; if (['foyer', 'monte'].includes(goal.k) && !C.lock && !D18.on) show(goal); } else if (on && (goalT += dt) > 55 && C.hunt < .1 && subT <= 0) { goalT = 0; if (HINT[goal.k] && !D18.on) say(HINT[goal.k], 6); }
     const gt = C.lock ? 'Apprends à te défendre' : goal.t; if ($('goal').textContent !== gt) $('goal').textContent = gt; const d = Math.hypot(goal.x - pp.x, goal.z - pp.z); beam.position.set(goal.x, H(goal.x, goal.z) + .4, goal.z); beam.material.uniforms.uA.value = ['nuit', 'ombres', 'defense', 'navette', 'garde', 'chasse'].includes(goal.k) || shot ? 0 : W.sm(14, 40, d) * .5;
-    if (on && !C.lock && goal.k !== 'nuit') mark(goal.x, goal.y, goal.z, d > 4 ? `${goal.t}  ${Math.round(d)} m` : goal.t, 'but', true);
+    if (on && !plane && !C.lock && goal.k !== 'nuit') mark(goal.x, goal.y, goal.z, d > 4 ? `${goal.t}  ${Math.round(d)} m` : goal.t, 'but', true);
   }
-  if (on && !C.lock) for (const p of D18.on ? [...DP.points(pp), ...V.points(lit)] : V.points(lit)) { const d = Math.hypot(p.x - pp.x, p.z - pp.z); if (d < p.far && !(goal && Math.hypot(goal.x - p.x, goal.z - p.z) < 1)) mark(p.x, p.y, p.z, p.t, p.k + (p.w ? ' veut' : '')); }
+  if (on && plane) { for (const l of W.LIEUX) mark(l.x, H(l.x, l.z) + 14, l.z, `${l.n}  ${Math.round(Math.hypot(l.x - pp.x, l.z - pp.z))} m`, 'lieu'); mark(LX, H(LX, LZ) + 50, LZ, 'La fusée', 'lieu fus'); }
+  else if (on && !C.lock) for (const p of D18.on ? [...DP.points(pp), ...V.points(lit)] : V.points(lit)) { const d = Math.hypot(p.x - pp.x, p.z - pp.z); if (d < p.far && !(goal && Math.hypot(goal.x - p.x, goal.z - p.z) < 1)) mark(p.x, p.y, p.z, p.t, p.k + (p.w ? ' veut' : '')); }
   for (let i = pn; i < pool.length; i++) pool[i].hidden = true;
   return goal ? V3(goal.x, 0, goal.z) : null;
 }
@@ -260,19 +286,27 @@ export function update(dt) {
     if (il > .08) {
       const a = Math.atan2(ix, iz), dx = -Math.sin(yaw) * Math.cos(a) + Math.cos(yaw) * Math.sin(a), dz = -Math.cos(yaw) * Math.cos(a) - Math.sin(yaw) * Math.sin(a); want = (run ? 8.6 : acc ? 2.7 : 5.6) * (C.vit || 1) * (C.guard > .3 ? .45 : 1) * (C.atk ? .35 : 1) * (1 - .38 * C.visee); idle = 0; moveX = dx; moveZ = dz;
     }
-    elan = air > 0 ? elan * Math.exp(-dt * .9) : elan * Math.exp(-dt * 7); if (veutG > 0 && air <= 0) { veutG = 0; glisse(); }
+    if (plane) { want = il > .08 ? 15 : 0; flamme.children.forEach((q, i) => q.scale.setScalar((i % 2 ? .24 : .55) * (.8 + .4 * Math.random()) * (vy > -9 ? 1.5 : 1))); if (S.pousse) S.pousse(Math.min(1, 1.2 + vy / 14)); }
+    elan = air > 0 ? elan * Math.exp(-dt * .9) : elan * Math.exp(-dt * 7); const av0 = pp.x, av1 = pp.z; if (veutG > 0 && air <= 0) { veutG = 0; glisse(); }
     if (glis) { const e = 1.2, p = (H(pp.x, pp.z) - H(pp.x + glis.x * e, pp.z + glis.z * e)) / e; glis.t += dt; glis.v += (p * 16 - (tenu.glisser ? 5.6 : 9) - (glis.t > .9 ? 3 : 0)) * dt; const l = Math.hypot(moveX, moveZ); if (l > .1) { glis.x += (moveX - glis.x) * dt * 1.6; glis.z += (moveZ - glis.z) * dt * 1.6; const n = Math.hypot(glis.x, glis.z) || 1; glis.x /= n; glis.z /= n; } const s = glis.v * dt, fait = bouge(glis.x * s, glis.z * s); if (Math.random() < dt * 14) W.dust(pp.x, pp.z); if (glis.v < 4.2 || fait < s * .25 || glis.t > 3 || (!tenu.glisser && glis.t > .45)) { glis = null; glisT = .25; } want = Math.max(want, 5); }
-    else if (moveX || moveZ) { const s = Math.max(speed, elan) * dt, fait = bouge(moveX * s, moveZ * s); if (s > .01 && fait < s * .25) { want *= .3; elan = 0; } }
+    else if ((moveX || moveZ) && !monte) { const s = Math.max(speed, elan) * dt, fait = bouge(moveX * s, moveZ * s); if (s > .01 && fait < s * .3) { if (vol && vy < 5 && !plane) rebord(moveX, moveZ); want *= .3; elan = 0; } }
+    else if (vol || C.dash <= 0) bouge(0, 0);
+    secours(dt, Math.hypot(pp.x - av0, pp.z - av1) / Math.max(.5, want));
     C.bas = glis ? 1 : acc ? 1.3 : 1.85; hautC += ((glis ? .95 : acc ? 1.2 : 1.62) - hautC) * Math.min(1, dt * 12);
     { const mv = glis ? Math.atan2(glis.x, glis.z) : Math.atan2(moveX, moveZ), bouge0 = glis || il > .08, face = gun ? (C.montre > .25 || !bouge0) : C.guardOn; if (!C.atk && C.dash <= 0) player.rotation.y = lerpAng(player.rotation.y, face ? cap : bouge0 ? mv : player.rotation.y, 1 - Math.exp(-dt * (face ? 22 : 10))); if (bouge0 && face) { legs = Math.atan2(Math.sin(mv - player.rotation.y), Math.cos(mv - player.rotation.y)); if (!glis && Math.abs(legs) > 1.75) { legs -= Math.PI * Math.sign(legs); back = true; } } if (!gun && C.neuf && !C.atk) player.rotation.y = cap; }
     if (C.dash > 0) { const s = 11.5 * dt; bouge(C.dx * s, C.dz * s); player.rotation.y = lerpAng(player.rotation.y, Math.atan2(C.dx, C.dz), 1 - Math.exp(-dt * 20)); }
     if (C.atk && C.atk.t < .22) { const s = 3.2 * dt, x = Math.sin(player.rotation.y) * s, z = Math.cos(player.rotation.y) * s; if (!K.foes.some(f => f.live && Math.hypot(f.x - pp.x - x, f.z - pp.z - z) < 1.3)) bouge(x, z); }
   }
-  speed += (want - speed) * (1 - Math.exp(-dt * 8)); idle += dt; ph += V.npc.marcheur ? dt * speed / V.npc.marcheur.stride(speed) : 0; { let gy = pp.y - airP; gy += (H(pp.x, pp.z) - gy) * Math.min(1, dt * 12); if (air > 0) { vy -= (vy > 0 ? 19 : 25) * dt; if (C.plunge) vy = Math.min(vy, -15); air += vy * dt; top = Math.max(top, air); if (air <= 0) { air = vy = 0; saut2 = false; vrille = 0; S.reception(sol()); W.dust(pp.x, pp.z); if (C.plunge) K.land(top); } } airP = C.air = air; pp.y = gy + air; }
+  speed += (want - speed) * (1 - Math.exp(-dt * 8)); idle += dt; ph += V.npc.marcheur ? dt * speed / V.npc.marcheur.stride(speed) : 0; {
+    if (monte) { monte.t += dt; const k = Math.min(1, monte.t / monte.d), h = smooth(Math.min(1, k * 1.5)), v = smooth(Math.max(0, k * 1.7 - .7)); pp.set(monte.a.x + (monte.b.x - monte.a.x) * v, monte.a.y + (monte.b.y - monte.a.y) * h, monte.a.z + (monte.b.z - monte.a.z) * v); air = k < 1 ? .3 : 0; if (k >= 1) { monte = null; saut2 = false; } }
+    else { const f = W.appui(pp.x, pp.z, pp.y + (vol ? .35 : .56));
+      if (!vol) { if (f < pp.y - .6 && state === 'play') { vol = true; vy = 0; top = 0; } else pp.y += (f - pp.y) * Math.min(1, dt * (f > pp.y ? 20 : 16)); }
+      if (vol) { const h0 = pp.y - f; if (plane) vy += ((h0 < 11 ? -3.6 - h0 * .5 : -12.5) - vy) * Math.min(1, dt * 3.5); else vy -= (vy > 0 ? 19 : 25) * dt; if (C.plunge) vy = Math.min(vy, -15); let y = pp.y + vy * dt; if (vy > 0 && W.plafond(pp, y)) { vy = 0; y = pp.y; } pp.y = y; top = Math.max(top, y - f); if (vy <= 0 && y <= f) { pp.y = f; vol = false; vy = 0; saut2 = false; vrille = 0; S.reception(sol()); W.dust(pp.x, pp.z); if (C.plunge) K.land(top); if (plane) atterri(); } }
+      air = vol ? Math.max(.01, pp.y - f) : 0; } airP = C.air = air; C.haut = pp.y - H(pp.x, pp.z); }
   if (air <= 0 && speed > .8 && !glis && Math.floor(ph * 2 + .3) !== lastStep) { lastStep = Math.floor(ph * 2 + .3); S.step(speed > 7, sol()); }
   const r = player.rotation.y, wx = .16 * U.uWind.value, wz = .05 * U.uWind.value; lean.lerp(tv.set(wx * Math.cos(r) - wz * Math.sin(r), wx * Math.sin(r) + wz * Math.cos(r) - speed * .012, 0), 1 - Math.exp(-dt * 5));
   W.pose(ph, speed, lean, T, n, state === 'ending' || state === 'end' ? .6 : 1, {...K.look(), legs, back, pit: state === 'play' ? pitch : 0, glisse: !!glis, accroupi: state === 'play' && !busy && tenu.glisser && !glis && air <= 0, vrille}); V.npc.marcheur.live(dt, dlg ? headOf(V.npc[dlg.who], hv) : null); U.uPl.value.copy(pp).y += 1;
-  V.update(dt, T, pp, n, state, lit, dlg ? dlg.who : page || help || map || shot ? 'page' : false); K.update(dt, T, pp, player.rotation.y, state === 'play' && !busy, V.st.dist, game); DP.update(dt, T, pp, state === 'play' && !busy); if (!busy) FX.update(dt, T, V.fireLight); if (state === 'play') player.visible = !(C.visee > .6 && K.FEUX[C.arme]?.lunette); if (C.face !== null) player.rotation.y = lerpAng(player.rotation.y, C.face, 1);
+  V.update(dt, T, pp, n, state, lit, dlg ? dlg.who : page || help || map || shot ? 'page' : false); K.update(dt, T, pp, player.rotation.y, state === 'play' && !busy, V.st.dist, game); DP.update(dt, T, pp, state === 'play' && !busy); if (!busy) FX.update(dt, T, V.fireLight); if (state === 'play') player.visible = !(C.visee > .6 && K.FEUX[C.arme]?.lunette) && rc * D > .95; if (C.face !== null) player.rotation.y = lerpAng(player.rotation.y, C.face, 1);
   { const run = todo; todo = []; for (const q of run) if (dlg || page || help || map || shot || (q.t -= dt) > 0) todo.push(q); else q.f(); }
 
   // la flamme laisse sa lumière derrière elle
@@ -299,7 +333,7 @@ export function update(dt) {
 
   // agir
   if (state === 'play' && !busy) {
-    cur = D18.on ? DP.action(pp) : n === 3 && V.st.keeper === 2 && !lit && dl < 13.5 ? {label: 'Monter dans la fusée', act: light} : V.action(pp, game, lit); const a = $('act'); if (!cur === !a.hidden) a.hidden = !cur; if (cur) { const s = a.querySelector('span'); if (s.textContent !== cur.label) s.textContent = cur.label; a.style.setProperty('--k', cur.k || 0); }
+    cur = plane ? null : D18.on ? DP.action(pp) : n === 3 && V.st.keeper === 2 && !lit && dl < 13.5 ? {label: 'Monter dans la fusée', act: light} : V.action(pp, game, lit); const a = $('act'); if (!cur === !a.hidden) a.hidden = !cur; if (cur) { const s = a.querySelector('span'); if (s.textContent !== cur.label) s.textContent = cur.label; a.style.setProperty('--k', cur.k || 0); }
   } else if (!$('act').hidden) $('act').hidden = true;
   hud(); if (D18.on && state === 'play') DP.hud(); $('froid').style.opacity = state === 'play' ? Math.max(C.hurt * .9, C.hunt * .3, (1 - C.vie) * .5 - .15) : 0;
   if (state === 'play' && C.vie <= .02 && !fade) { fade = 2.6; if (D18.on) { rel = DP.releve(); mortD = !rel; say(rel ? `Tu es tombé. Tu te relèves plus loin, avec la moitié de ton butin.` : 'Tu es tombé…', 5); } else say('Tu es tombé. Retour au dernier poste.', 5); $('fade').style.transitionDuration = '.7s'; $('fade').style.opacity = 1; C.down = 1; C.guardOn = false; }
@@ -338,11 +372,14 @@ export function update(dt) {
   { let nz = 0; if (U.uNuit.value > .05) for (const q of W.NEON) nz = Math.max(nz, 1 - Math.hypot(q.p.x - pp.x, q.p.z - pp.z) / 11); S.weather(U.uStorm.value, gust, nz * U.uNuit.value, 0); } S.music(W.heure.v, lit, D18.on ? 1 - D18.t / DP.DUREE : n * .2, state === 'menu' || state === 'end' && !lit);
 }
 let last = performance.now(), hold = false;
-function loop(now) { requestAnimationFrame(loop); if (hold) return; let dt = Math.min((now - last) / 1000, .05); if (C.stop > 0) { C.stop -= dt; dt *= .06; } const raw = (now - last) / 1000; last = now; update(Math.max(dt, .001)); W.draw(state === 'play' ? 1 : .35); W.adapt(raw); }
+function loop(now) { requestAnimationFrame(loop); if (hold) return; let dt = Math.min((now - last) / 1000, .05); if (C.stop > 0) { C.stop -= dt; dt *= .06; } const raw = (now - last) / 1000; last = now; update(Math.max(dt, .001)); W.draw(state === 'play' ? 1 : .35); W.adapt(raw); if (compteur) compte(raw); }
+/* F3 : images par seconde, pire image des deux dernières secondes, niveau d'image et carte graphique */
+let compteur = null, cT = 0, cN = 0, cP = 0; function compte(dt) { cT += dt; cN++; cP = Math.max(cP, dt); if (cT < 1) return; compteur.textContent = `${Math.round(cN / cT)} images par seconde\nImage la plus lente : ${Math.round(cP * 1000)} ms\nQualité : ${W.quality.nom}\n${W.carte.replace(/ANGLE \(|Direct3D.*$/g, '')}`; cT = cN = cP = 0; }
+addEventListener('keydown', e => { if (e.code !== 'F3') return; e.preventDefault(); if (compteur) { compteur.remove(); compteur = null; } else { compteur = document.createElement('div'); compteur.id = 'cpt'; compteur.textContent = 'Mesure…'; document.body.append(compteur); cT = cN = cP = 0; } });
 /* accès pour les essais automatiques */
 window.__phare = {TAP, DP, FX, setJeu, jump, arme, prend, glisse, appui, fin, tenu, menu, O, mire, light, get glis() { return glis; }, get yaw() { return yaw; }, set lit(v) { litT = v; }, set state(v) { state = v; }, set stT(v) { st = v; }, get air() { return air; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, get goal() { return goal; }, get shot() { return shot; }, showMap, setMode, K, C, roll, get tuto() { return tuto; }, tutoEnd, upd: update, V, game, use, next, get dlg() { return dlg; }, get page() { return page; }, hold: v => { hold = v; W.quality.auto = !v && qual === 'auto'; }, step: (t, d = .05) => { for (let i = 0; i < t / d; i++) update(d); W.draw(state === 'play' ? 1 : .35); W.draw(state === 'play' ? 1 : .35); }, start, skip: () => { st = INTRO; }, keys, player, embers, W, get state() { return state; }, set yaw(v) { yaw = v; }, set gt(v) { gt = v; }};
 setQual(qual, true);
 /* le chargement : modèles, puis ville, habitants et matières, chaque étape fait avancer la barre */
 const souffle = () => new Promise(r => setTimeout(r, 40)); let vus = 0; prog.on = () => { vus = Math.max(vus, prog.n / Math.max(prog.t, 24)); etape(.04 + vus * .56, vus < .5 ? 'Arrivée des habitants et des machines' : vus < 1 ? 'Construction des quartiers' : ''); };
 W.ready.then(() => etape(.68, 'Allumage des néons')).catch(() => {});
-V.people.then(async () => { etape(.72, 'Réveil des rivaux'); await souffle(); reset(); snap(); await Promise.all([W.ready, DP.pret, FX.pret]); etape(.76, 'Mise en lumière de la ville'); await souffle(); await W.prepare(n => etape(.76 + n * .2)); etape(.97, 'Dernières vérifications'); await souffle(); W.chauffe(); snap(); fini(); last = performance.now(); $('play').disabled = false; $('play').textContent = 'Jouer'; { const f = $('fade').style; f.transition = 'none'; f.opacity = 0; setTimeout(() => { f.transition = ''; }, 200); } requestAnimationFrame(loop); }).catch(e => { console.error(e); fini(false); $('fade').style.opacity = 0; $('play').textContent = 'Chargement interrompu, recharge la page'; $('play').id = 'panne'; });
+V.people.then(async () => { etape(.72, 'Réveil des rivaux'); await souffle(); reset(); snap(); await Promise.all([W.ready, DP.pret, FX.pret]); etape(.76, 'Mise en lumière de la ville'); await souffle(); await W.prepare(n => etape(.76 + n * .2)); etape(.97, 'Dernières vérifications'); await souffle(); W.chauffe(); snap(); W.ombreSale(); await W.mesure(); K.sol(); snap(); fini(); last = performance.now(); $('play').disabled = false; $('play').textContent = 'Jouer'; { const f = $('fade').style; f.transition = 'none'; f.opacity = 0; setTimeout(() => { f.transition = ''; }, 200); } requestAnimationFrame(loop); }).catch(e => { console.error(e); fini(false); $('fade').style.opacity = 0; $('play').textContent = 'Chargement interrompu, recharge la page'; $('play').id = 'panne'; });

@@ -1,4 +1,4 @@
-/* Dernier Départ V19 : l'écran de chargement. Vues du jeu en deux plans qui glissent l'un devant l'autre, présentation des lieux,
+/* Dernier Départ V20 : l'écran de chargement. Vues du jeu en deux plans qui glissent l'un devant l'autre, présentation des lieux,
    astuces avec les vraies touches du joueur et barre d'avancement. Tout bouge en CSS : le film continue pendant que le jeu travaille. */
 import {nom} from './reglages.js';
 const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
@@ -9,7 +9,7 @@ const VUES = [['avenue', 'L\'avenue de la fusée', 'Au bout de la rue, la derni�
   ['centrale', 'La centrale', 'Elle alimente les néons de toute la ville. Les pillards la gardent bien.', 'avance'],
   ['obs', 'L\'observatoire', 'D\'ici, on capte Radio Aube, la voix de la station.', 'droite'],
   ['nuit', 'Le quartier des néons', 'La nuit, les lumières guident tout le monde, les amis comme les rivaux.', 'avance']];
-const ASTUCES = [['', 'Un noyau est ton billet. Sans lui, la passerelle reste fermée.'], ['sauter', 'Appuie une deuxième fois en l\'air pour un double saut.'], ['glisser', 'En pleine course, glisse sous les tirs.'], ['', 'Ton butin ne compte que si tu montes à bord. Pars à temps.'],
+const ASTUCES = [['', 'Au départ, tu arrives du ciel. Vise le quartier où tu veux te poser.'], ['sauter', 'Saute contre une voiture ou une caisse pour grimper dessus.'], ['', 'Musique originale : Omek Production.'], ['', 'Un noyau est ton billet. Sans lui, la passerelle reste fermée.'], ['sauter', 'Appuie une deuxième fois en l\'air pour un double saut.'], ['glisser', 'En pleine course, glisse sous les tirs.'], ['', 'Ton butin ne compte que si tu montes à bord. Pars à temps.'],
   ['esquiver', 'Une esquive au bon moment évite n\'importe quel coup.'], ['grenade', 'Une grenade près d\'un baril fait deux explosions.'], ['', 'La fumée rouge annonce une capsule de ravitaillement. Les rivaux la voient aussi.'], ['bouclier', 'Le bouclier d\'énergie arrête les balles de face.'],
   ['carte', 'La carte montre les noyaux et les coffres repérés.'], ['', 'La ferraille rapportée améliore ton héros dans la planque.'], ['agir', 'Reste appuyé devant la passerelle pour embarquer.'], ['', 'Un rival abattu laisse tomber son noyau.']];
 const melange = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; };

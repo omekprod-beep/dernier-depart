@@ -1,4 +1,4 @@
-/* Dernier Départ V19 : le mode Départ. Onze minutes, quatre places. Fouiller, trouver un noyau, rejoindre la fusée, monter avant les autres. */
+/* Dernier Départ V20 : le mode Départ. Onze minutes, quatre places. Fouiller, trouver un noyau, rejoindre la fusée, monter avant les autres. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
@@ -26,12 +26,15 @@ const SITES = [...LIEUX.map(l => ({id: l.id, n: l.n, x: l.x, z: l.z, r: l.id ===
 export const sites = SITES, site = id => SITES.find(s => s.id === id);
 /* ---------- chemins : la distance à chaque but, calculée une fois sur toute la carte ---------- */
 const NG = W.SIZE, ci = v => Math.max(1, Math.min(NG - 2, Math.floor(v + NG / 2))), champs = {}; let file = null;
-export function champ(k, x, z) { if (champs[k]) return champs[k]; const g = K.sol(), d = new Uint16Array(NG * NG).fill(65535), q = file ||= new Int32Array(NG * NG); let a = 0, b = 0; q[b++] = ci(z) * NG + ci(x); d[q[0]] = 0; while (a < b) { const c = q[a++], i = c % NG, j = c / NG | 0, n = d[c] + 1; for (let e = 0; e < 4; e++) { const u = i + (e === 0) - (e === 1), v = j + (e === 2) - (e === 3); if (u < 1 || v < 1 || u > NG - 2 || v > NG - 2) continue; const w = v * NG + u; if (d[w] <= n || g[w] && n > 4) continue; d[w] = n; q[b++] = w; } } return champs[k] = d; }
+/* le chemin vers un lieu se calcule par petits morceaux, une à deux millisecondes par image, pour ne jamais figer le jeu */
+const chantier = []; export function champ(k, x, z, tout) { if (champs[k]) return champs[k]; const d = new Uint16Array(NG * NG).fill(65535), t = {d, s: ci(z) * NG + ci(x), a: 0, b: 0}; if (tout) { creuse(t, 1e9, new Int32Array(NG * NG)); } else chantier.push(t); return champs[k] = d; }
+function creuse(t, n0, q) { const g = K.sol(), d = t.d; let {a, b} = t; if (!b) { q[b++] = t.s; d[t.s] = 0; } while (a < b && n0-- > 0) { const c = q[a++], i = c % NG, j = c / NG | 0, n = d[c] + 1; for (let e = 0; e < 4; e++) { const u = i + (e === 0) - (e === 1), v = j + (e === 2) - (e === 3); if (u < 1 || v < 1 || u > NG - 2 || v > NG - 2) continue; const w = v * NG + u; if (d[w] <= n || g[w] && n > 4) continue; d[w] = n; q[b++] = w; } } t.a = a; t.b = b; return d.pret = a >= b; }
+function chemins() { if (!chantier.length) return; file ||= new Int32Array(NG * NG); if (creuse(chantier[0], 30000, file)) chantier.shift(); }
 export const loin = (d, x, z) => d[ci(z) * NG + ci(x)];
 const pas = {x: 0, z: 0};
 export function pente(d, x, z) { const g = K.sol(); let i = ci(x), j = ci(z), m = loin(d, x, z), ok = false; for (let s = 0; s < 3; s++) { let bi = i, bj = j; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { if (!a && !b) continue; const v = d[(j + b) * NG + i + a]; if (v >= m || a && b && (g[j * NG + i + a] || g[(j + b) * NG + i])) continue; m = v; bi = i + a; bj = j + b; } if (bi === i && bj === j) break; i = bi; j = bj; ok = true; } const u = i - NG / 2 + .5 - x, v = j - NG / 2 + .5 - z, l = Math.hypot(u, v) || 1; pas.x = ok ? u / l : 0; pas.z = ok ? v / l : 0; return ok; }
 /* un point libre et qu'on peut vraiment rejoindre à pied */
-let porte = null; const accessible = (x, z) => loin(porte ||= champ('fusee', LX, LZ + 12), x, z) < 60000;
+let porte = null; const accessible = (x, z) => loin(porte ||= champ('fusee', LX, LZ + 12, true), x, z) < 60000;
 function libre(x, z, r0, r1, m = 1.1) { for (let e = 0; e < 90; e++) { const a = R(0, 6.283), r = r0 + (r1 - r0) * Math.sqrt(Math.random()) * Math.min(1, .3 + e / 40), u = x + Math.cos(a) * r, v = z + Math.sin(a) * r; if (H(u, v) > 1 && W.libre(u, v, m) && accessible(u, v)) return [u, v]; } return K.place(x, z); }
 
 /* ---------- objets posés dans la ville ---------- */
@@ -68,7 +71,7 @@ function rival(r, dt, p, G) {
   if (r.f) { const f = r.f; if (!f.live || f.dying) { r.f = null; if (r.vie > 0) meurs(r, null); return; } r.x = f.x; r.z = f.z; r.vie = f.hp / f.max; if (d > 95) { f.live = false; K.rends(f); r.f = null; } }
   else if (d < 74) { const f = K.spawn('rival', r.x, r.z, 'r' + r.i); if (f) { f.camp = 'r' + r.i; f.r = r; f.doux = r.car !== 1; f.hp = f.max * r.vie; r.f = f; f.mene = (q, t) => mene(r, t); f.nom = r.nom; } }
   const G0 = champ(r.k, r.bx, r.bz), l = loin(G0, r.x, r.z), T = D.t;
-  if (l > 60000 && !r.f) { const q = libre(r.x, r.z, 2, 22); r.x = q[0]; r.z = q[1]; }
+  if (!G0.pret) return; if (l > 60000 && !r.f) { const q = libre(r.x, r.z, 2, 22); r.x = q[0]; r.z = q[1]; }
   if (l > (r.but === 'fusee' ? D.ouvert ? 3 : 20 : 2.6)) { if (!r.f && pente(G0, r.x, r.z)) { const v = 4.7 * dt; r.x += pas.x * v; r.z += pas.z * v; } r.pause = 0; if (r.but === 'coffre' && !r.c.on || r.but === 'noyau' && r.n.etat !== 'site' && r.n.etat !== 'sol') { r.c = null; choisis(r); } return; }
   r.pause += dt;
   if (r.but === 'coffre') { if (!r.c.on) { choisis(r); return; } if (r.pause > 3.5) { r.c.on = false; r.c.t = .01; r.c.h.visible = false; r.c.vise = null; r.c = null; r.sac += 40 + Math.random() * 120 | 0; r.fouille--; choisis(r); } }
@@ -97,7 +100,7 @@ export function commence(jeu) {
   const L = [...LIEUX.filter(l => l !== dep), {x: SPOTS[0].x, z: SPOTS[0].z}, {x: SPOTS[1].x, z: SPOTS[1].z}].filter(l => Math.hypot(l.x - q[0], l.z - q[1]) > 85); NOMS.forEach(([nom, car], k) => { const l = L[k % L.length], [x, z] = libre(l.x, l.z, 12, 38); rivaux.push({i: k, nom, car, x, z, vie: 1, sac: 20, fouille: 2 + (Math.random() * 3 | 0), noyau: false, essais: 0, f: null, abord: false, pause: 0}); }); rivaux.forEach(choisis);
   /* ton équipement */
   C.pv = 1 + .15 * niv('vie'); C.chargeur = 1 + .2 * niv('chargeur'); C.vit = 1 + .04 * niv('vit'); C.gren = 1 + niv('gren'); C.niv = [0, 0, 0, 0, 0]; C.dons = niv('arc') ? 3 : niv('champ') ? 2 : niv('plasma') ? 1 : 0; if (niv('arme')) { C.sac[1] = true; C.niv[0] = niv('arme') > 1 ? 1 : 0; if (niv('arme') > 2) { C.sac[2] = true; C.niv[2] = 1; } } C.mag = K.FEUX.map((_, j) => K.cap(j)); C.res = K.FEUX.map((A, j) => Math.ceil(A.res * (C.sac[j] ? .6 : .3)));
-  return {x: q[0], z: q[1], ry: Math.atan2(dep.x - q[0], dep.z - q[1])};
+  return {x: q[0], z: q[1], ry: Math.atan2(-q[0], -q[1])};
 }
 /* à l'ouverture, il y a toujours des survivants qui foncent vers la fusée, noyau en main */
 function retardataires(p) { const m = 4 - vivants().length; const N2 = ['Pavel', 'Sœur Acier', 'Loulou', 'Ingrid']; for (let i = 0; i < m; i++) { const a = R(-2.2, 2.2), [x, z] = libre(LX + Math.sin(a) * 120, LZ + Math.cos(a) * 120, 0, 25); if (Math.hypot(x - p.x, z - p.z) < 40) continue; const r = {i: 7 + i, nom: N2[i], car: i % 3, x, z, vie: 1, sac: 90 + i * 40, fouille: 0, noyau: true, essais: 9, f: null, abord: false, pause: 0}; rivaux.push(r); choisis(r); } for (const r of vivants()) { r.fouille = 0; if (!r.noyau) { r.noyau = true; if (r.c) r.c.vise = null; r.c = null; choisis(r); } } G.later(6.5, () => { if (D.on) G.say('D\'autres survivants foncent vers la fusée !', 4.5); }); }
@@ -105,11 +108,11 @@ export function arrete() { D.on = false; K.melee(false); }
 const garde2 = n => { if (n.libre || n.f || n.etat !== 'site') return; n.f = 1; const B = BANDE[n.s.id], z = 'n' + n.s.id; let a = R(0, 6); for (const [k, c] of B) for (let i = 0; i < c - (K.MODE.foule || c < 3 ? 0 : 1); i++) { a += 1.9; const f = K.spawn(k, n.x + Math.cos(a) * R(5, 10), n.z + Math.sin(a) * R(5, 10), z); if (f) f.home = [n.x + Math.cos(a) * 4, n.z + Math.sin(a) * 4]; } };
 function capsule(x, z) { const c = CIEL.find(q => q.etat === 'non'); if (!c) return; [x, z] = libre(x, z, 3, 20, 2); Object.assign(c, {etat: 'tombe', x, z, h: 130}); c.g.visible = true; c.v.visible = true; FX.colonnes.push(c.f = {x, y: H(x, z), z, c: [.8, .16, .07], k: .9, on: true}); S.horn(); G.say('Une capsule de ravitaillement tombe du ciel. Suis la fumée rouge.', 5); }
 
-export function update(dt, T, p, play) {
+export function update(dt, T, p, play) { chemins();
   if (!D.on) return; const dl = Math.hypot(p.x - LX, p.z - LZ);
   if (play && !D.abord && !C.lock) {
     const t0 = D.t; D.t = Math.max(0, D.t - dt); const passe = s => t0 > s && D.t <= s;
-    if (passe(DUREE - .1)) G.say('Onze minutes. Un noyau d\'énergie, c\'est ton billet pour monter.', 5.5); if (passe(500) || passe(330)) { const s = pris(SITES.filter(s => Math.hypot(s.x - p.x, s.z - p.z) < 170 && Math.hypot(s.x - p.x, s.z - p.z) > 40)) || SITES[7]; capsule((s.x + p.x) / 2, (s.z + p.z) / 2); }
+    if (passe(500) || passe(330)) { const s = pris(SITES.filter(s => Math.hypot(s.x - p.x, s.z - p.z) < 170 && Math.hypot(s.x - p.x, s.z - p.z) > 40)) || SITES[7]; capsule((s.x + p.x) / 2, (s.z + p.z) / 2); }
     if (passe(PORTES + 45)) G.say('Les portes de la fusée ouvrent dans quarante-cinq secondes.', 5);
     if (passe(PORTES)) { D.ouvert = true; S.horn(); G.say('Les portes sont ouvertes ! Le Roi Ferraille garde la passerelle.', 6); retardataires(p); }
     if (passe(120)) { S.horn(); G.say('Deux minutes. Les moteurs chauffent.', 5); } if (passe(60)) { S.horn(); G.say('Une minute ! Cours !', 4); } if (passe(30)) { S.horn(); G.say('Trente secondes !', 3); }

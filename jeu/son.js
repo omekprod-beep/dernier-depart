@@ -1,7 +1,8 @@
-/* Dernier Départ : le son. Vrais bruits enregistrés (Kenney et OpenGameArt, CC0) et une musique originale en quatre pistes. Aucun écho ajouté. */
+/* Dernier Départ : le son. Vrais bruits enregistrés (Kenney et OpenGameArt, CC0) et la musique originale d'Omek Production. Aucun écho ajouté. */
 let AC = null, master, musG, sfxG, ambG, VO = {general: 1, musique: .8, effets: 1, ambiance: .8}, noise, mute = false;
 const B = {}, NP = {}, gain = v => { const g = AC.createGain(); g.gain.value = v; return g; }, chain = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; };
 const filt = (type, f, q = .7) => { const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }, R = (a, b) => a + Math.random() * (b - a);
+const pause = () => new Promise(r => setTimeout(r)), tranches = async s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s).buffer; const N = 262144, L = []; let n = 0; for (let i = 0; i < s.length; i += N) { const b = atob(s.slice(i, i + N)), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); L.push(a); n += a.length; await pause(); } const o = new Uint8Array(n); n = 0; for (const a of L) { o.set(a, n); n += a.length; } return o.buffer; };
 const octets = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; }, lire = s => AC.decodeAudioData(octets(s));
 const json = n => fetch('a/' + n + '.json').then(r => r.json());
 let brut = null; export const charge = () => brut ||= json('bruits').catch(() => null);
@@ -38,13 +39,21 @@ export function weather(storm, gust, neon = 0, feu = 0) {
   if (t > loinT) { if (loinT) joue('loin', R(.05, .13), {p: R(.42, .7), lp: R(420, 1000), pan: R(-.9, .9)}); loinT = t + R(11, 30); }
 }
 
-/* ---------- musique : quatre pistes jouées ensemble, qui entrent et sortent selon l'action ---------- */
-const PI = {}, DUR = 32 * 4 * 60 / 106; let zik = 0, ch = 0, tn = 0, urg = 0;
-/* tout est décodé avant de partir, pour que les pistes restent parfaitement calées */
-function musique() { zik = 1; Promise.all(['calme', 'pouls', 'combat', 'final'].map(n => json('mus-' + n).then(j => lire(j.ogg)).then(b => [n, b]))).then(L => { const t = AC.currentTime + .15; for (const [n, b] of L) { const s = AC.createBufferSource(), g = gain(0), f = filt('lowpass', 18000); s.buffer = b; s.loop = true; s.loopEnd = Math.min(DUR, b.duration); chain(s, f, g, musG); s.start(t); PI[n] = {s, g, f}; } zik = 2; }).catch(() => { zik = 3; }); }
+/* ---------- musique : quatre morceaux d'Omek Production : « Abandoned Horizons » (exploration), « Abandoned Sector 7 » (tension), « Extraction Protocol » (combat), « Abandoned Sector » (portes ouvertes et décollage) ; un seul joue à la fois ---------- */
+const PI = {}, FORCE = {explo: .62, tension: .72, combat: .95, final: .85}; let zik = 0, ch = 0, tn = 0, urg = 0, joueT = '', tCombat = -99, tTension = -99, tChange = -99;
+function musique() { zik = 1; const un = n => json('zik-' + n).then(j => tranches(j.ogg).then(o => AC.decodeAudioData(o)).then(b => { PI[n] = {b, A: j.a, B: j.b, D: j.d, pos: 0, s: null}; })); un('explo').then(() => { zik = 2; return Promise.all([un('tension'), un('combat'), un('final')]); }).catch(() => { zik = PI.explo ? 2 : 3; }); }
+/* passer d'un morceau à l'autre : le nouveau monte pendant que l'ancien s'efface ; l'exploration reprend là où elle en était */
+function morceau(n, t) {
+  const vieux = PI[joueT], q = PI[n]; tChange = t; joueT = n;
+  if (vieux?.s) { const d = n === 'combat' ? .5 : 1.6; vieux.g.gain.cancelScheduledValues(t); vieux.g.gain.setTargetAtTime(0, t, d); vieux.s.stop(t + d * 6); let p = vieux.pos + t - vieux.t0; if (p > vieux.B) p = vieux.A + (p - vieux.A) % (vieux.B - vieux.A); vieux.pos = p; vieux.vu = t; vieux.s = null; }
+  const s = AC.createBufferSource(), g = gain(0); s.buffer = q.b; s.loop = true; s.loopStart = q.A; s.loopEnd = q.B; const p = n === 'explo' || q.vu > t - 60 ? q.pos : q.D ? q.D[Math.random() * q.D.length | 0] : 0; chain(s, g, musG); s.start(t, p); g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(FORCE[n], t, n === 'combat' ? .25 : 1.5); Object.assign(q, {s, g, t0: t, pos: p});
+}
 /* u : 0 au début de la partie, 1 au décollage ; lit : la fusée part */
-export function music(h, lit, u = 0, menu = false) { if (!AC || AC.state !== 'running') return; if (!zik) musique(); if (zik !== 2) return; const t = AC.currentTime; if (t < ch) return; ch = t + .2; urg = u; const fin = lit ? 1 : Math.max(0, Math.min(1, (u - .72) / .2)), c = lit ? .5 : Math.min(1, tn * 1.3), M = {calme: menu ? .75 : .7 - .2 * c, pouls: menu ? 0 : Math.min(.8, .22 + u * .45 + c * .5 + fin * .2), combat: menu ? 0 : Math.max(c * .72, fin * .5), final: menu ? 0 : Math.max(fin * .75, lit ? .85 : 0)};
-  for (const k in M) PI[k].g.gain.setTargetAtTime(M[k], t, M[k] > PI[k].g.gain.value ? (k === 'combat' ? .35 : 1.1) : 2.2); PI.pouls.f.frequency.setTargetAtTime(900 + 9000 * Math.min(1, u * .7 + c + fin), t, .8); }
+export function music(h, lit, u = 0, menu = false) {
+  if (!AC || AC.state !== 'running') return; if (!zik) musique(); if (zik !== 2) return; const t = AC.currentTime; if (t < ch) return; ch = t + .2; urg = u;
+  if (tn > .45) tCombat = t; if (tn > .12) tTension = t; let n = menu ? 'explo' : lit ? 'final' : t - tCombat < 9 ? 'combat' : u > .614 ? 'final' : t - tTension < 14 ? 'tension' : 'explo'; if (!PI[n]) n = PI.tension && n === 'combat' ? 'tension' : 'explo';
+  if (n !== joueT && (!joueT || n === 'combat' || menu || lit || t - tChange > 12)) morceau(n, t);
+}
 export function tension(v) { tn = v; }
 
 /* ---------- le héros ---------- */
@@ -105,4 +114,7 @@ export const porte = () => { joue('porte', .5, {p: .6}); joue('servo', .3, {p: .
 export const doom = () => { joue('vide', .5, {p: .7}); joue('grave', .5, {p: .6, lp: 900}); sourd(80, 28, .9, .5); };
 export const swell = () => { joue('monte', .4, {p: .7}); joue('champ', .3, {p: .5}); };
 /* décollage : le sol gronde de plus en plus fort, puis tout s'éloigne */
+/* les propulseurs de l'arrivée : un souffle continu, plus fort quand on freine */
+let prop = null; export function propulse(v) { if (!AC) return; const t = AC.currentTime; if (prop) { prop.g.gain.setTargetAtTime(0, t, .15); prop.s.stop(t + 1); prop = null; } if (!v) return; const s = AC.createBufferSource(), f = filt('lowpass', 500), g = gain(0); s.buffer = noise; s.loop = true; chain(s, f, g, sfxG); s.start(); g.gain.setTargetAtTime(.16, t, .3); prop = {s, f, g}; }
+export function pousse(k) { if (!prop) return; const t = AC.currentTime; prop.g.gain.setTargetAtTime(.12 + .22 * Math.max(0, k), t, .1); prop.f.frequency.setTargetAtTime(420 + 900 * Math.max(0, k), t, .1); }
 export function decollage() { if (!AC) return; const t = AC.currentTime, s = AC.createBufferSource(), f = filt('lowpass', 60), g = gain(0); s.buffer = noise; s.loop = true; chain(s, f, g, sfxG); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + 2.5); g.gain.linearRampToValueAtTime(.95, t + 6); g.gain.setValueAtTime(.95, t + 9); g.gain.linearRampToValueAtTime(0, t + 24); f.frequency.setValueAtTime(60, t); f.frequency.exponentialRampToValueAtTime(900, t + 6.5); f.frequency.exponentialRampToValueAtTime(90, t + 23); s.start(t); s.stop(t + 24.5); for (const [d, v, p] of [[0, .4, .8], [2.2, .6, .7], [5, .9, .6]]) joue('grave', v, {d, p}); for (let i = 0; i < 9; i++) joue('moteur', .1 + .05 * Math.min(i, 5), {d: i * 1.5, p: .5 + i * .05, t: 1.5, fin: .8}); }
