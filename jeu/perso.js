@@ -1,4 +1,4 @@
-/* Dernier Départ V24 : le héros, les habitants, leur équipement et les armes. Tenue, tête et cheveux sur un seul squelette, mouvements mélangés. */
+/* Dernier Départ V25 : le héros, les habitants, leur équipement et les armes. Tenue, tête et cheveux sur un seul squelette, mouvements mélangés. */
 import * as THREE from 'three';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -27,10 +27,10 @@ const poseur = g => (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { c
 const ARS = {m16: [.092, .722, .35], ak74: [.088, .663, .36, .129, .12], hk416: [.091, .583, .34, .129, .108], pompe: [.084, .684, .36, .096, .145], tpm: [.107, .226, .16, .132, .036], ump: [.082, .393, .25, .133, .1], longue: [.09, .891, .3], beretta: [.059, .183, .1, .08, .02]};
 /* le modèle change avec le niveau, et les accessoires s'ajoutent : viseur, poignée avant, silencieux */
 export const TYPES = ['fusil', 'pompe', 'mitra', 'sniper', 'pistolet'];
-export const FEU = {fusil: ['m16', 'ak74', 'hk416', 'hk416'], pompe: ['pompe', 'pompe', 'pompe', 'pompe'], mitra: ['tpm', 'tpm', 'ump', 'ump'], sniper: ['longue', 'longue', 'longue', 'longue'], pistolet: ['beretta', 'beretta', 'beretta', 'beretta']}, TEINTE = [[1, 1, 1], [.95, 1.06, .86], [.78, .92, 1.18], [1.02, .8, 1.2]];
+export const FEU = {fusil: ['m16', 'ak74', 'hk416', 'hk416'], pompe: ['pompe', 'pompe', 'pompe', 'pompe'], mitra: ['tpm', 'tpm', 'ump', 'ump'], sniper: ['longue', 'longue', 'longue', 'longue'], pistolet: ['beretta', 'beretta', 'beretta', 'beretta']}, TEINTE = [[.8, .74, .68], [.95, .96, .9], [1, 1, 1], [.72, .74, .78]];
 const ars = {}, ars1 = n => ars[n] ||= parts('arsenal', n).then(L => ({g: L[0].g, m: L[0].m, M: []}));
 const matA = (a, k) => a.M[k] ||= toon({map: a.m.map, normalMap: a.m.normalMap, roughnessMap: a.m.roughnessMap, metalnessMap: a.m.metalnessMap, roughness: a.m.roughnessMap ? 1 : .5, metalness: a.m.metalnessMap ? 1 : .5, color: new THREE.Color(...TEINTE[k]), userData: {dust: .05, key: 'feu'}}), accG = {};
-const NOIR = [.018, .019, .02], GRIS = [.06, .062, .065], ACC = [[.3, .32, .33], [.06, .3, .05], [.03, .16, .6], [.3, .06, .62]], H2 = Math.PI / 2;
+const NOIR = [.018, .019, .02], GRIS = [.06, .062, .065], ACC = [[.16, .165, .165], [.1, .15, .08], [.09, .14, .2], [.15, .11, .2]], H2 = Math.PI / 2;
 function accessoires(n, id, k) {
   const [by, bz, gz, ry, rz] = ARS[n], L = [], a = (g, c, ...o) => L.push(piece(g, c, ...o)); if (!k) return null;
   if (ry && id !== 'pistolet') { a(rbt(.036, .012, .07, .003), NOIR, 0, ry + .006, rz); for (const s of [-1, 1]) a(rbt(.005, .036, .034, .002), NOIR, s * .018, ry + .03, rz + .012); a(rbt(.04, .005, .034, .002), NOIR, 0, ry + .049, rz + .012); a(rbt(.03, .014, .03, .003), GRIS, 0, ry + .017, rz - .018); a(new THREE.BoxGeometry(.004, .004, .002), [5, .15, .08], 0, ry + .032, rz + .012); }
@@ -53,7 +53,7 @@ export const objetF = async n => { const g = new THREE.Group(), a = await ars1(n
 
 /* ---------- le coffre : une caisse militaire étanche, couvercle bien fermé, charnière à l'arrière ---------- */
 /* trois couleurs : gris de base, bleu pour les atouts, rouge pour le meilleur matériel */
-const TC = {gris: [[.56, .585, .6], [.62, .68, .74]], bleu: [[.045, .17, .5], [.12, .5, 1.3]], rouge: [[.46, .035, .025], [1.4, .2, .1]]}, coG = {};
+const TC = {gris: [[.115, .13, .07], [.62, .68, .74]], bleu: [[.045, .17, .5], [.12, .5, 1.3]], rouge: [[.46, .035, .025], [1.4, .2, .1]]}, coG = {};
 let matC = null; const matCaisse = () => { if (matC) return matC; const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); g.fillStyle = 'rgba(12,13,15,.9)'; g.textAlign = 'center'; g.font = '700 84px "Barlow Condensed",sans-serif'; g.fillText('SURVIE', 256, 96); g.fillRect(96, 118, 320, 8); g.font = '600 40px "Saira Condensed",Jost,sans-serif'; g.fillText('RÉSERVE CIVILE  07', 256, 168);
   g.font = '700 70px "Barlow Condensed",sans-serif'; g.fillText('07', 80, 300); g.lineWidth = 10; g.strokeStyle = 'rgba(12,13,15,.9)'; g.beginPath(); g.moveTo(256, 226); g.lineTo(306, 310); g.lineTo(206, 310); g.closePath(); g.stroke(); g.fillRect(250, 252, 12, 30); g.fillRect(250, 290, 12, 11); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return matC = toon({vertexColors: true, map: t, roughness: .46, metalness: .08, userData: {dust: .1, key: 'caisse'}}); };
 const uvB = (g, u0 = .97, v0 = .03, du = 0, dv = 0) => { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, u0 + a.getX(i) * du, v0 + a.getY(i) * dv); return g; };
@@ -142,15 +142,16 @@ export class Perso {
     if (!(o.air > 0) && W.land > 0) { W.land -= dt * 3.6; add('Jump_Land', Math.max(0, W.land) * (1 - go * .7), .12 + .5 * (1 - W.land)); }
     if (o.atk) { const [k, a, b] = {coup1: ['Sword_Regular_A', 0, 1]}[o.atk.clip], u = a + (b - a) * o.atk.u, m = Math.min(1, go * 1.1); add(k, o.atk.w * (1 - m * .5), u); add(k + '^', o.atk.w * .98, u); }
     if (o.dash > 0 && !this.wasDash) this.rollT = 0; this.wasDash = o.dash > 0; if (this.rollT < 1) { this.rollT += dt / .5; const u = Math.min(1, this.rollT); add('Roll', Math.min(1, u * 9) * Math.min(1, (1 - u) * 5), .08 + u * .62); }
-    { const a = ease('acc', o.accroupi ? 1 : 0, 12); add('Crouch_Idle_Loop', a * (1 - go), t % C.Crouch_Idle_Loop.duration, 1); add('Crouch_Fwd_Loop', a * go * .98, f); }
+    { const a = ease('acc', o.accroupi || o.fouille === 'bas' ? 1 : 0, 12); add('Crouch_Idle_Loop', a * (1 - go), t % C.Crouch_Idle_Loop.duration, 1); add('Crouch_Fwd_Loop', a * go * .98, f); }
     if (o.glisse && !this.wasG) this.gT = 0; this.wasG = o.glisse; this.gT = (this.gT || 0) + dt; const gl = ease('gl', o.glisse ? 1 : 0, o.glisse ? 20 : 9); if (gl > .01) { const u = this.gT / .3; if (u < 1) add('Slide_Start', gl, .25 + .74 * u); else add('Slide_Loop', gl, this.gT % C.Slide_Loop.duration, 1); }
-    if (o.vrille > 0) add('NinjaJump_Start', Math.min(1, o.vrille * 6) * Math.min(1, (1 - o.vrille) * 8 + .2), 1 - o.vrille);
+    /* fouiller debout ou accroupi, se soigner : les mains travaillent, l'arme est rangée */
+    { const h = ease('fh', o.fouille === 'haut' || o.fouille === 'bas' ? 1 : 0, 9), c = ease('fb', o.fouille === 'soin' ? 1 : 0, 9), a = (u, k) => .28 + .3 * (.5 + .5 * Math.sin(u * k)); add('Interact^', h * .98, a(t, 3.1)); add('Consume^', c * .98, a(t, 2.2)); }
     if (o.down) add('Death01', ease('d', 1, 8), Math.min(.98, (this.dT = (this.dT || 0) + dt) * .8)); else { this.dT = 0; W.d = 0; }
     this.solve(P); const lg = this.legs = (this.legs || 0) + Math.atan2(Math.sin((o.legs || 0) - (this.legs || 0)), Math.cos((o.legs || 0) - (this.legs || 0))) * Math.min(1, dt * 11); this.base.rotation.y = lg; this.base.updateMatrixWorld(true); this.root.getWorldQuaternion(qg);
     /* au volant : cuisses à plat, genoux pliés, les deux mains vers le volant */
     const as = ease('as', o.assis ? 1 : 0, 14); if (as > .01) { const pb = this.bones, ax = V3(1, 0, 0).applyQuaternion(qg), Q = new THREE.Quaternion(), av = V3(0, 0, 1).applyQuaternion(qg), t = (n, x, z = 0) => { if (pb[n]) tourne(pb[n], Q.setFromAxisAngle(ax, x * as)); if (z && pb[n]) tourne(pb[n], Q.setFromAxisAngle(av, z * as)); }; t('spine_01', -.16); for (const [s, k] of [['l', 1], ['r', -1]]) { t('thigh_' + s, -1.42, k * .1); t('calf_' + s, .72); t('upperarm_' + s, -.95 + k * o.assis * .22, -k * .1); t('lowerarm_' + s, -.55); } this.base.updateMatrixWorld(true); }
     { const pb = this.bones, v = o.gun ? o.visee : 0; if (Math.abs(lg) > .01 || v > .01) { const Q = new THREE.Quaternion(), ax = V3(1, 0, 0).applyQuaternion(qg), tw = clamp(lg, 1.6) + (o.gun && !o.glisse ? .0 : 0); for (const n of ['spine_01', 'spine_02', 'spine_03']) tourne(pb[n], Q.setFromAxisAngle(ax, o.pit * v * .2).multiply(new THREE.Quaternion().setFromAxisAngle(UP, -tw / 3))); } }
-    const kg = ease('gun', o.gun && !o.dash && !o.down && !o.atk && !this.talk && !(o.lift > .3) && !o.vrille ? 1 : 0, 14); if (this.gA !== o.arme || this.gV !== (o.gun && !o.lunette)) { this.gA = o.arme; this.gV = o.gun && !o.lunette; this.guns.forEach((g, i) => { g.visible = this.gV && i === o.arme; }); } if (o.gun && this.guns[o.arme]) tenir(this, this.guns[o.arme], {k: kg, v: o.visee, pit: o.pit, rec: o.rec, rech: o.rech}); if (this.plaques && o.plaques !== this.nPl) { this.nPl = o.plaques; this.plaques.forEach((q, i) => { q.visible = i < o.plaques; }); } this.look(dt, o.gun && o.visee > .4 ? null : this.tgt, o.atk || o.air > 0 ? 0 : 1);
+    const kg = ease('gun', o.gun && !o.dash && !o.down && !o.atk && !this.talk && !(o.lift > .3) && !o.fouille ? 1 : 0, 14); if (this.gA !== o.arme || this.gV !== (o.gun && !o.lunette && !o.fouille)) { this.gA = o.arme; this.gV = o.gun && !o.lunette && !o.fouille; this.guns.forEach((g, i) => { g.visible = this.gV && i === o.arme; }); } if (o.gun && this.guns[o.arme]) tenir(this, this.guns[o.arme], {k: kg, v: o.visee, pit: o.pit, rec: o.rec, rech: o.rech}); if (this.plaques && o.plaques !== this.nPl) { this.nPl = o.plaques; this.plaques.forEach((q, i) => { q.visible = i < o.plaques; }); } this.look(dt, o.gun && o.visee > .4 ? null : this.tgt, o.atk || o.air > 0 ? 0 : 1);
   }
   /* position de la bouche du canon */
   bouche(i, o) { const g = this.guns[i]; g.updateWorldMatrix(true, false); return o.copy(g.userData.bout).applyMatrix4(g.matrixWorld); }

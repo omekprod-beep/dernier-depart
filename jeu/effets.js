@@ -1,10 +1,10 @@
-/* Dernier Départ V24 : explosions, fumées, fûts de carburant, grenades et cocktails Molotov. Tout le monde passe par un seul dessin de particules. */
+/* Dernier Départ V25 : explosions, fumées, fûts de carburant, grenades et cocktails Molotov. Tout le monde passe par un seul dessin de particules. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
 import * as K from './combat.js';
 import {load, toon, FB, uNt, rnd} from './kit.js';
-import {objetF} from './perso.js';
+import {objetF, piece, fondu, rbt} from './perso.js';
 const {scene, H, U, sm} = W, C = K.C, V3 = (x, y, z) => new THREE.Vector3(x, y, z), R = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- particules : feu qui refroidit et fumée éclairée par le ciel ---------- */
@@ -46,33 +46,32 @@ export const pret = (async () => {
   await W.ready; await pretG0(); const gl = await load('debris'), P = {baril: []}, bb = new THREE.Box3(); gl.scene.updateMatrixWorld(true); gl.scene.getObjectByName('fut1').traverse(o => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); P.baril.push({g, m: o.material}); } });
   const L = {baril: []}, centres = [...W.LIEUX.map(l => [l.x, l.z, 30, 9, 9]), [W.SPOTS[0].x, W.SPOTS[0].z, 16, 3, 3], [W.SPOTS[1].x, W.SPOTS[1].z, 20, 5, 4], [W.GROVE.x, W.GROVE.z, 14, 3, 2], [0, 8, 26, 7, 7], [0, -40, 30, 7, 7], [W.LX, W.LZ + 14, 24, 5, 8]];
   for (const [x, z, r, nb] of centres) for (const [k, n] of [['baril', nb]]) for (let i = 0, e = 0; i < n && e < 260; e++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * r, u = x + Math.cos(a) * q, v = z + Math.sin(a) * q; if (H(u, v) < .8 || Math.hypot(u - W.LX, v - W.LZ) < 14 || Math.hypot(u - W.START.x, v - W.START.z) < 5 || !W.libre(u, v, .85) || W.pres(u, v, 3).length < (e < 160 ? 1 : 0)) continue; const c = {k, x: u, z: v, r: .36, h: 1, top: .95, on: true, ry: rnd() * 6.28, casse: true, pv: 1.4}; W.colliders.push(c); casses.push(c); L[k].push(c); i++; }
-  for (const k in P) { bb.makeEmpty(); for (const p of P[k]) { p.g.computeBoundingBox(); bb.union(p.g.boundingBox); } const s = .92 / (bb.max.y - bb.min.y), cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2; MO[k] = P[k].map(p => { p.g.translate(-cx, -bb.min.y, -cz); p.g.scale(s, s, s); const m = new THREE.InstancedMesh(p.g, toon({map: p.m.map, normalMap: p.m.normalMap, color: new THREE.Color(1.5, .5, .4), roughness: .6, metalness: .35, userData: {dust: .3, key: 'casse' + k}}), L[k].length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }); bb.makeEmpty(); for (const p of P[k]) { p.g.computeBoundingBox(); bb.union(p.g.boundingBox); } L[k].forEach((c, i) => { c.i = i; c.r = Math.max(bb.max.x, bb.max.z); c.top = bb.max.y + .02; pose(c); }); }
+  for (const k in P) { bb.makeEmpty(); for (const p of P[k]) { p.g.computeBoundingBox(); bb.union(p.g.boundingBox); } const s = .92 / (bb.max.y - bb.min.y), cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2; MO[k] = P[k].map(p => { p.g.translate(-cx, -bb.min.y, -cz); p.g.scale(s, s, s); const m = new THREE.InstancedMesh(p.g, toon({map: p.m.map, normalMap: p.m.normalMap, color: new THREE.Color(1.15, .42, .32), roughness: .6, metalness: .35, userData: {dust: .5, rust: .55, key: 'casse' + k}}), L[k].length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }); bb.makeEmpty(); for (const p of P[k]) { p.g.computeBoundingBox(); bb.union(p.g.boundingBox); } L[k].forEach((c, i) => { c.i = i; c.r = Math.max(bb.max.x, bb.max.z); c.top = bb.max.y + .02; pose(c); }); }
 })();
 const pose = c => { for (const m of MO[c.k] || []) { m.setMatrixAt(c.i, c.on ? m4.compose(V3(c.x, H(c.x, c.z) - .03, c.z), qt.setFromEuler(eu.set(0, c.ry, 0)), V3(1, 1, 1)) : zero); m.instanceMatrix.needsUpdate = true; } };
 export function brise(c, par) { if (!c.on) return; c.on = false; c.mort = true; pose(c); boum(c.x, H(c.x, c.z), c.z, 5.2, 7, par); }
 /* une balle a touché le décor */
 export function touche(c, dmg, par) { if (!c?.casse || !c.on) return; c.pv -= dmg; if (c.pv <= 0) brise(c, par); }
 
-/* ---------- grenades : trois qui blessent, trois qui aident ---------- */
-/* c : couleur de la bague, t : retardement, colle : reste où elle touche */
-export const GREN = {frag: {n: 'Grenade', un: 'une grenade', c: '#ff5a3c', l: [3, .5, .25], t: 1.9, sorte: 'leth'}, thermite: {n: 'Thermite', un: 'une thermite', c: '#ffb03c', l: [3, 1.5, .2], t: .25, sorte: 'leth', colle: 1}, colle: {n: 'Collante', un: 'une collante', c: '#7dff5a', l: [.6, 3, .4], t: 1.5, sorte: 'leth', colle: 1},
-  fumi: {n: 'Fumigène', un: 'un fumigène', c: '#d5dde2', l: [1.8, 2, 2.1], t: 1.1, sorte: 'tact'}, para: {n: 'Paralysante', un: 'une paralysante', c: '#5fb8ff', l: [.4, 1.4, 3.4], t: 1, sorte: 'tact'}, flash: {n: 'Flash', un: 'une flash', c: '#fff3a0', l: [3, 2.8, 1.4], t: 1.2, sorte: 'tact'}};
+/* ---------- à lancer : une grenade, une bouteille, une fumée, un éclair ---------- */
+/* t : retardement ; mol : s'enflamme où elle casse */
+export const GREN = {frag: {n: 'Grenade', t: 1.9, sorte: 'leth'}, molo: {n: 'Molotov', t: .02, sorte: 'leth', mol: 1}, fumi: {n: 'Fumigène', t: 1.1, sorte: 'tact'}, flash: {n: 'Flash', t: 1.2, sorte: 'tact'}};
 /* les icônes du HUD, une silhouette par grenade */
 export const ICONE = {
   frag: 'M9.500 2h5l4.200 2.600v5.200h-1.700V5.700L14.500 4.200v1.700c2.900 1.100 4.700 3.900 4.700 7.300 0 4.700-3.100 8.800-7.200 8.800s-7.200-4.100-7.200-8.800c0-3.400 1.800-6.200 4.700-7.300zM8 9.500v2.300h2.800V9.500zm5.200 0v2.300H16V9.500zM8 14.200v2.300h2.800v-2.300zm5.200 0v2.300H16v-2.300z',
-  thermite: 'M9 1.500h4.500L17 4v4h-1.600V5H15v2.500H9zM7 8.500h10V22H7zm5 2c-.3 2-2.700 3-2.700 5.500a2.700 2.700 0 005.400 0c0-1.300-.6-2-1.100-2.700-.2.600-.5.900-.9 1 .3-1.500 0-2.800-.7-3.800z',
-  colle: 'M8 2h8v3.500H8zM6.500 6.500h11v8h-11zM12 23l-2.200-3.400L6 21l.4-4.200L3 14.600 6.500 13v2.500h11V13l3.500 1.600-3.400 2.200L18 21l-3.800-1.400zM9 8.500v4h6v-4z',
+  molo: 'M10 1.500h4v5.200l1.600 2.300c.6.900.9 1.900.9 3V20c0 1.200-.9 2-2 2h-4.500c-1.100 0-2-.8-2-2v-8c0-1.100.3-2.100.9-3L10 6.700zM9.500 13v5h5.500v-5zM15.200 1c1.700.3 2.600 1.700 2.200 3.200-.3 1-1.100 1.500-1.900 1.500V3.500z',
   fumi: 'M9 1.500h4.500L17 4v3.500h-1.600V5H15v2H9zM7.500 8h9v14h-9zm1.500 3v1.700h6V11zm0 4v1.700h6V15zM4.500 9.500a1.700 1.700 0 110 3.400 1.700 1.700 0 010-3.400zM3 15a1.300 1.300 0 110 2.600A1.300 1.300 0 013 15zm16.500-5.500a1.700 1.700 0 110 3.400 1.700 1.700 0 010-3.400zM21 15a1.300 1.300 0 110 2.600 1.300 1.300 0 010-2.600z',
-  para: 'M9 1.500h4.500L17 4v3.500h-1.600V5H15v2H9zM7 8h10v14H7zm6.300 1.800L9 15.600h2.500l-1 4.600 4.500-6h-2.600z',
   flash: 'M12 1l1.700 6L18 3.200 16.300 8.600 23 8l-5.600 4L23 16l-6.700-.6L18 20.800 13.700 17 12 23l-1.700-6L6 20.800l1.700-5.400L1 16l5.600-4L1 8l6.700.6L6 3.200 10.300 7z'};
-const gren = [], tore = new THREE.TorusGeometry(.052, .017, 8, 20).rotateX(Math.PI / 2), bagues = {}; for (const k in GREN) bagues[k] = new THREE.MeshBasicMaterial({color: new THREE.Color(...GREN[k].l)});
+const gren = [];
 let modele = null; const attente = objetF('grenade').then(o => { const b = new THREE.Box3().setFromObject(o), c = b.getCenter(V3(0, 0, 0)), h = b.max.y - b.min.y, g = new THREE.Group(); o.position.sub(c); g.add(o); g.scale.setScalar(.15 / h); modele = g; });
-/* un exemplaire pour la main, le sol ou le vol, avec sa bague de couleur */
-export const grenadeG = async (k, e = 1) => { await attente; const g = new THREE.Group(), m = modele.clone(), t = new THREE.Mesh(tore, bagues[k]); m.traverse(o => { o.castShadow = false; }); g.add(m, t); g.scale.setScalar(e); return g; };
+/* un exemplaire pour la main, le sol ou le vol : la grenade, une bouteille et son chiffon, un tube de fumigène, une flash */
+const cy = (a, b, h, n = 18) => new THREE.CylinderGeometry(a, b, h, n), FORME = {
+  molo: () => fondu([piece(cy(.037, .037, .15), [.045, .075, .035], 0, -.03, 0), piece(cy(.014, .036, .05), [.045, .075, .035], 0, .07, 0), piece(cy(.013, .014, .06), [.05, .08, .04], 0, .122, 0), piece(cy(.02, .013, .05, 9), [.55, .5, .4], .004, .165, 0, .1, 0, .3), piece(cy(.0375, .0375, .06), [.5, .46, .36], 0, -.035, 0)]),
+  fumi: () => fondu([piece(cy(.032, .032, .14), [.13, .15, .1], 0, 0, 0), piece(cy(.033, .033, .02), [.5, .5, .46], 0, .03, 0), piece(cy(.018, .022, .03), [.2, .2, .2], 0, .085, 0), piece(rbt(.012, .09, .018, .004), [.25, .25, .24], .026, .06, 0)]),
+  flash: () => fondu([piece(cy(.03, .03, .12, 6), [.07, .075, .08], 0, 0, 0), piece(cy(.032, .032, .012, 6), [.3, .31, .32], 0, .05, 0), piece(cy(.032, .032, .012, 6), [.3, .31, .32], 0, -.05, 0), piece(cy(.016, .02, .03), [.2, .2, .2], 0, .075, 0), piece(rbt(.012, .08, .016, .004), [.3, .3, .3], .024, .05, 0)])};
+export const grenadeG = async (k, e = 1) => { await attente; const g = new THREE.Group(), m = FORME[k] ? FORME[k]() : modele.clone(); m.traverse(o => { o.castShadow = false; }); g.add(m); g.scale.setScalar(e); return g; };
 const RES = {}; export const pretG = (async () => { for (const k in GREN) { RES[k] = []; for (let i = 0; i < 4; i++) { const g = await grenadeG(k, 1.35); g.visible = false; scene.add(g); RES[k].push(g); } } })();
-export function lance(o, d, k = 'frag', par = 'moi') { const m = RES[k]?.find(g => !g.visible); if (!m) return; m.visible = true; gren.push({m, k, x: o.x, y: o.y, z: o.z, vx: d.x * 18, vy: d.y * 18 + 4.4, vz: d.z * 18, t: GREN[k].t, par, fixe: false, f: null, b: 0}); S.lance(); }
-/* un Molotov : la bouteille éclate où elle touche et le feu s'étale */
-export function molotov(o, d) { const m = RES.thermite.find(g => !g.visible); if (!m) return; m.visible = true; gren.push({m, k: 'thermite', x: o.x, y: o.y, z: o.z, vx: d.x * 17, vy: d.y * 17 + 4, vz: d.z * 17, t: .02, par: 'moi', fixe: false, f: null, b: 0, mol: 1}); S.lance(); }
+export function lance(o, d, k = 'frag', par = 'moi') { const m = RES[k]?.find(g => !g.visible); if (!m) return; m.visible = true; gren.push({m, k, x: o.x, y: o.y, z: o.z, vx: d.x * 18, vy: d.y * 18 + 4.4, vz: d.z * 18, t: GREN[k].t, par, fixe: false, f: null, b: 0, mol: GREN[k].mol}); S.lance(); }
 /* une grenade ou un feu tout près de ce point ? les ennemis s'en écartent */
 export function danger(x, z) { for (const n of gren) if (GREN[n.k].sorte === 'leth' && (n.fixe || n.y < H(n.x, n.z) + .6) && Math.hypot(n.x - x, n.z - z) < 5) return n; for (const q of feux) if (Math.hypot(q.n.x - x, q.n.z - z) < (q.n.mol ? 4.2 : 3.2)) return q.n; return null; }
 /* un ennemi lance une grenade : la courbe est calculée pour tomber sur le dernier endroit où il a vu le joueur */
@@ -86,10 +85,9 @@ export function fumee(a, b) { for (const q of fumees) { if (q.r < 2) continue; c
 const voit = (x, y, z, f) => { const o = V3(x, y + .5, z), d = V3(f.x - x, H(f.x, f.z) + 1.3 - y - .5, f.z - z), l = d.length() || 1; return W.rayon(o, d.divideScalar(l), l) > l - .6; };
 const eclaire = (x, y, z, v) => { eclair = v; eT = 0; eP.set(x, y + 1.2, z); };
 const MANIERE = {
-  frag: n => boum(n.x, n.y, n.z, 5.6, 6.5, n.par), colle: n => boum(n.x, n.y, n.z, 4.8, 8.5, n.par),
-  thermite: n => { const d = Math.hypot(n.x - W.player.position.x, n.z - W.player.position.z); S.brule(d); if (n.mol) { S.casse(); for (let i = 0; i < 14; i++) { const a = R(0, 6.28), v = R(2, 6); bouffee(n.x, n.y + .3, n.z, {vx: Math.cos(a) * v, vy: R(.5, 2.5), vz: Math.sin(a) * v, s0: .7, s1: R(1.8, 3), d: R(.4, .8), feu: 1, a: 1, fr: 4}); } n.m.visible = false; } feux.push({n, t: n.mol ? 7 : 6, p: 0, c: 0, s: 0}); return true; },
+  frag: n => boum(n.x, n.y, n.z, 5.6, 6.5, n.par), 
+  molo: n => { const d = Math.hypot(n.x - W.player.position.x, n.z - W.player.position.z); S.brule(d); if (n.mol) { S.casse(); for (let i = 0; i < 14; i++) { const a = R(0, 6.28), v = R(2, 6); bouffee(n.x, n.y + .3, n.z, {vx: Math.cos(a) * v, vy: R(.5, 2.5), vz: Math.sin(a) * v, s0: .7, s1: R(1.8, 3), d: R(.4, .8), feu: 1, a: 1, fr: 4}); } n.m.visible = false; } feux.push({n, t: n.mol ? 7 : 6, p: 0, c: 0, s: 0}); return true; },
   fumi: n => { S.fumee(Math.hypot(n.x - W.player.position.x, n.z - W.player.position.z)); fumees.push({x: n.x, y: H(n.x, n.z), z: n.z, r: .5, t: 15, c: 0}); },
-  para: n => { const P = W.player.position, d = Math.hypot(n.x - P.x, n.z - P.z); S.zappe(d); eclaire(n.x, n.y, n.z, 260); K.ring(n.x, n.z, 8, [.4, 1.5, 3.2]); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; bouffee(n.x, n.y + .4, n.z, {vx: Math.cos(a) * 12, vz: Math.sin(a) * 12, s0: .5, s1: 2.6, d: .7, c: [.35, .6, .95], a: .5, fr: 4}); } W.burst(V3(n.x, n.y + .5, n.z), 50); for (const f of K.foes) if (f.live && !f.dying && Math.hypot(f.x - n.x, f.z - n.z) < 7.5) { K.hit(f, .3, 0, 4, {balle: 1}); f.stun = Math.max(f.stun, f.kind === 'chef' || f.kind === 'lourd' ? 2 : 4.2); C.sonnes = (C.sonnes || 0) + 1; } if (d < 5.5 && Math.abs(P.y - n.y) < 4) { C.para = 1.8; C.hurt = Math.max(C.hurt, .5); } },
   flash: n => { const P = W.player.position, d = Math.hypot(n.x - P.x, n.z - P.z); S.eclat(d); eclaire(n.x, n.y, n.z, 1500); W.burst(V3(n.x, n.y + .4, n.z), 24); for (const f of K.foes) if (f.live && !f.dying && Math.hypot(f.x - n.x, f.z - n.z) < 17 && voit(n.x, n.y, n.z, f)) { f.aveugle = f.kind === 'chef' ? 2.2 : 5; C.sonnes = (C.sonnes || 0) + 1; } G?.eblouit?.(n.x, n.y, n.z, d); }
 };
 export function reset(jeu) { G = jeu; L.length = morc.length = retard.length = 0; for (const n of gren) n.m.visible = false; for (const q of feux) q.n.m.visible = false; gren.length = fumees.length = feux.length = 0; colonnes.length = 0; eclair = 0; for (const c of casses) if (!c.on) { c.on = true; c.mort = false; c.pv = c.k === 'baril' ? 1.4 : 1; pose(c); } }
@@ -101,12 +99,12 @@ export function update(dt, T, lum) {
   lampe = lum; const cam = W.camera.position; mat.uniforms.uCiel.value.copy(W.hemi.color).multiplyScalar(W.hemi.intensity * 1.5); mat.uniforms.uSol.value.copy(W.sun.color).multiplyScalar(W.sun.intensity * .5);
   for (let i = colonnes.length - 1; i >= 0; i--) { const c = colonnes[i]; if (c.fin !== undefined && (c.fin -= dt) <= 0) { colonnes.splice(i, 1); continue; } if (c.on === false) continue; const d = Math.hypot(c.x - cam.x, c.z - cam.z), k = c.k || 1; c.t = (c.t || 0) - dt * (d < 200 ? 1 : .4); if (c.t < 0) { c.t = .42 / k; bouffee(c.x + R(-.3, .3), c.y, c.z + R(-.3, .3), {vx: .6 + R(-.3, .3), vy: R(2.6, 3.6) * k, vz: R(-.3, .3), s0: 1 * k, s1: R(7, 10) * k, d: R(8, 11), c: c.c, a: .5, fr: .04, m: .06}); } }
   for (let i = retard.length - 1; i >= 0; i--) if ((retard[i].t -= dt) <= 0) { const [r] = retard.splice(i, 1); brise(r.c, r.par); }
-  for (let i = gren.length - 1; i >= 0; i--) { const n = gren[i], M = GREN[n.k]; if (n.fixe || !M.colle) n.t -= dt;
-    if (n.fixe) { if (n.f) { if (n.f.live) { n.x = n.f.x + n.ox; n.z = n.f.z + n.oz; n.y = H(n.x, n.z) + n.oy; } else n.f = null; } if (n.k === 'colle' && (n.b -= dt) < 0) { n.b = Math.max(.07, n.t * .22); S.bipe(Math.max(.2, 1 - Math.hypot(n.x - cam.x, n.z - cam.z) / 40)); } }
+  for (let i = gren.length - 1; i >= 0; i--) { const n = gren[i], M = GREN[n.k]; if (n.fixe || !M.mol) n.t -= dt;
+    if (n.fixe) { if (n.f) { if (n.f.live) { n.x = n.f.x + n.ox; n.z = n.f.z + n.oz; n.y = H(n.x, n.z) + n.oy; } else n.f = null; }  }
     else { n.vy -= 17 * dt; const nx = n.x + n.vx * dt, nz = n.z + n.vz * dt, v = Math.hypot(n.vx, n.vy, n.vz) || 1, cog = W.rayon(oG.set(n.x, n.y, n.z), dG.set(n.vx / v, n.vy / v, n.vz / v), v * dt + .12), mur = cog < v * dt + .1 && W.rayon.quoi === 1; n.vie = (n.vie || 0) + dt;
-      const f = M.colle && K.foes.find(q => q.live && !q.dying && Math.hypot(q.x - nx, q.z - nz) < K.KIND[q.kind].r + .2 && n.y - H(q.x, q.z) < K.KIND[q.kind].h && n.y > H(q.x, q.z) + (K.KIND[q.kind].bas || 0)); if (f) { n.fixe = true; n.f = f; n.ox = n.x - f.x; n.oz = n.z - f.z; n.oy = n.y - H(f.x, f.z); S.colle(); }
-      else if (mur && M.colle) { n.fixe = true; n.x += n.vx / v * Math.max(0, cog - .05); n.y += n.vy / v * Math.max(0, cog - .05); n.z += n.vz / v * Math.max(0, cog - .05); S.colle(); }
-      else { if (mur) { if (Math.abs(n.vy) > Math.hypot(n.vx, n.vz) && n.vy < 0) { if (n.vy < -2) S.rebond(); n.vy *= -.35; n.vx *= .62; n.vz *= .62; } else { n.vx *= -.4; n.vz *= -.4; S.rebond(); } } else { n.x = nx; n.z = nz; n.y += n.vy * dt; } const h = H(n.x, n.z) + .08; if (n.y < h) { n.y = h; if (M.colle) { n.fixe = true; S.colle(); } else { if (n.vy < -2) S.rebond(); n.vy *= -.35; n.vx *= .62; n.vz *= .62; } } } if (n.vie > 8) { n.fixe = true; } n.m.rotation.x += dt * 9; n.m.rotation.z += dt * 5; }
+      const f = M.mol && K.foes.find(q => q.live && !q.dying && Math.hypot(q.x - nx, q.z - nz) < K.KIND[q.kind].r + .2 && n.y - H(q.x, q.z) < K.KIND[q.kind].h && n.y > H(q.x, q.z) + (K.KIND[q.kind].bas || 0)); if (f) { n.fixe = true; n.f = f; n.ox = n.x - f.x; n.oz = n.z - f.z; n.oy = n.y - H(f.x, f.z); }
+      else if (mur && M.mol) { n.fixe = true; n.x += n.vx / v * Math.max(0, cog - .05); n.y += n.vy / v * Math.max(0, cog - .05); n.z += n.vz / v * Math.max(0, cog - .05); }
+      else { if (mur) { if (Math.abs(n.vy) > Math.hypot(n.vx, n.vz) && n.vy < 0) { if (n.vy < -2) S.rebond(); n.vy *= -.35; n.vx *= .62; n.vz *= .62; } else { n.vx *= -.4; n.vz *= -.4; S.rebond(); } } else { n.x = nx; n.z = nz; n.y += n.vy * dt; } const h = H(n.x, n.z) + .08; if (n.y < h) { n.y = h; if (M.mol) n.fixe = true; else { if (n.vy < -2) S.rebond(); n.vy *= -.35; n.vx *= .62; n.vz *= .62; } } } if (n.vie > 8) { n.fixe = true; } n.m.rotation.x += dt * 9; n.m.rotation.z += dt * 5; }
     n.m.position.set(n.x, n.y, n.z); if (n.t <= 0) { gren.splice(i, 1); if (!MANIERE[n.k](n)) n.m.visible = false; } }
   /* thermite : un foyer blanc qui coule et brûle tout autour */
   for (let i = feux.length - 1; i >= 0; i--) { const q = feux[i], n = q.n; q.t -= dt; if (n.f) { if (n.f.live) { n.x = n.f.x + n.ox; n.z = n.f.z + n.oz; n.y = H(n.x, n.z) + n.oy; } else { n.f = null; n.y = H(n.x, n.z) + .08; } n.m.position.set(n.x, n.y, n.z); } if (q.t <= 0) { n.m.visible = false; feux.splice(i, 1); continue; }

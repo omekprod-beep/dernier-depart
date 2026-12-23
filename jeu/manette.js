@@ -1,4 +1,4 @@
-/* Dernier Départ V24 : la manette, Xbox, PlayStation ou compatible. Déplacement et visée au stick, aide à la visée discrète, vibrations, menus. */
+/* Dernier Départ V25 : la manette, Xbox, PlayStation ou compatible. Déplacement et visée au stick, aide à la visée discrète, vibrations, menus. */
 import {O, manette} from './reglages.js';
 const $ = id => document.getElementById(id), PI2 = Math.PI * 2, B = {A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VUE: 8, MENU: 9, L3: 10, R3: 11, HAUT: 12, BAS: 13, GAUCHE: 14, DROITE: 15};
 export const P = {actif: false, la: false, lx: 0, ly: 0, rx: 0, ry: 0, gaz: 0};
@@ -24,8 +24,8 @@ export function lis(dt) {
   for (const i of neuf) switch (i) {
     case B.A: presse('sauter'); break; case B.B: presse('glisser'); break; case B.X: if (J.action()) { agit = true; presse('agir'); } else { presse('recharger'); lache('recharger'); } break; case B.Y: J.arme(1); break; case B.BAS: presse('plaque'); break;
     case B.LB: presse('tactique'); break; case B.RB: presse('grenade'); break; case B.LT: if (!route) { J.vise(true); accroche(); } break; case B.RT: if (!route) presse('tirer'); break; case B.L3: cours = !cours; break; case B.R3: presse('esquiver'); break;
-    case B.HAUT: presse('p1'); break; case B.GAUCHE: presse('p2'); break; case B.DROITE: presse('p3'); break; case B.VUE: relache(); J.carte(true); return; case B.MENU: relache(); J.pause(); return; }
-  const F = {[B.A]: 'sauter', [B.B]: 'glisser', [B.X]: 'agir', [B.LB]: 'tactique', [B.BAS]: 'plaque', [B.RB]: 'grenade', [B.RT]: 'tirer', [B.R3]: 'esquiver', [B.HAUT]: 'p1', [B.GAUCHE]: 'p2', [B.DROITE]: 'p3'}; for (const i of fini) { if (F[i]) lache(F[i]); if (i === B.LT) J.vise(false); if (i === B.X) agit = false; }
+    case B.HAUT: presse('soin'); break; case B.VUE: relache(); J.carte(true); return; case B.MENU: relache(); J.pause(); return; }
+  const F = {[B.A]: 'sauter', [B.B]: 'glisser', [B.X]: 'agir', [B.LB]: 'tactique', [B.BAS]: 'plaque', [B.RB]: 'grenade', [B.RT]: 'tirer', [B.R3]: 'esquiver', [B.HAUT]: 'soin'}; for (const i of fini) { if (F[i]) lache(F[i]); if (i === B.LT) J.vise(false); if (i === B.X) agit = false; }
   if (Math.hypot(lx, ly) < .5 || ly > .3) cours = false; if (cours && !J.vol()) presse('courir'); else lache('courir');
   regarde(dt, rx, ry, rm);
 }

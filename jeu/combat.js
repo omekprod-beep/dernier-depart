@@ -1,46 +1,42 @@
-/* Dernier Départ V24 : le combat. Cinq familles d'armes en quatre niveaux, deux armes sur soi, recul, plaques, et des ennemis qui réfléchissent. */
+/* Dernier Départ V25 : le combat. Cinq familles d'armes en quatre niveaux, deux armes sur soi, recul, plaques, et des ennemis qui réfléchissent. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
 import * as N from './ennemis.js';
 const {scene, H, R, U, sm} = W, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-export const C = {vie: 1, souffle: 1, burst: 0, hurt: 0, hunt: 0, inv: 0, dash: 0, dx: 0, dz: 0, atk: null, cd: [0, 0, 0], dons: 0, stop: 0, shake: 0, kills: 0, boss: null, down: 0, air: 0, arme: 0, sacs: [{i: 0, k: 0, m: 30}, null], res: [90, 0, 0, 0, 60], stat: {hit: 0, dodge: 0, burst: 0, jump: 0, tir: 0, rech: 0, glisse: 0, saut2: 0}, bouc: 1, calme: 9, cad: 0, rech: 0, visee: 0, veut: false, gach: false, neuf: false, sp: 0, rec: 0, recul: 0, reculH: 0, feuT: 9, nums: [], marque: null, coup: null, bas: 1.8, vite: 0, at: {}};
+export const C = {vie: 1, souffle: 1, burst: 0, hurt: 0, hunt: 0, inv: 0, dash: 0, dx: 0, dz: 0, atk: null, stop: 0, shake: 0, kills: 0, boss: null, down: 0, air: 0, arme: 0, sacs: [{i: 0, k: 0, m: 30}, null], res: [90, 0, 0, 0, 60], stat: {hit: 0, dodge: 0, burst: 0, jump: 0, tir: 0, rech: 0, glisse: 0, saut2: 0}, bouc: 1, calme: 9, cad: 0, rech: 0, visee: 0, veut: false, gach: false, neuf: false, sp: 0, rec: 0, recul: 0, reculH: 0, feuT: 9, marque: null, coup: null, bas: 1.8, vite: 0};
 /* les armes à feu. dmg : 1 vaut 25 points ; sp : écart de base, spv : écart en visant ; loin : distance où les dégâts baissent, et ce qu'il en reste
    rec : montée du canon à chaque tir, recH : dérive sur le côté, suite : combien le recul grandit en rafale, kick : le coup reçu par l'épaule */
 export const FEUX = [
-  {n: 'Fusil d\'assaut', c: 'Fusil', id: 'fusil', noms: ['R16 Vétéran', 'Volk 74', 'Spectre 416', 'Spectre Noir'], dmg: 1, cad: .125, mag: 30, res: 150, auto: 1, sp: .016, spv: .004, rec: .0118, recH: .0042, suite: .55, kick: 1, zoom: 40, loin: [42, .7], tete: 1.7, rech: 1.9},
-  {n: 'Fusil à pompe', c: 'Pompe', id: 'pompe', noms: ['Fermier 12', 'Brise-porte', 'Tonnerre 870', 'Jugement'], dmg: .56, pl: 9, cad: .82, mag: 6, res: 36, sp: .052, spv: .042, rec: .062, recH: .014, suite: .1, kick: 2.4, zoom: 47, loin: [9, .3], tete: 1.4, rech: 2.2, stun: .3, push: 7},
-  {n: 'Mitraillette', c: 'Mitraillette', id: 'mitra', noms: ['Frelon 9', 'Frelon Court', 'Vipère 45', 'Vipère Fantôme'], dmg: .64, cad: .075, mag: 32, res: 180, auto: 1, sp: .026, spv: .012, rec: .0076, recH: .0056, suite: .8, kick: .7, zoom: 45, loin: [20, .55], tete: 1.5, rech: 1.6},
-  {n: 'Fusil de précision', c: 'Précision', id: 'sniper', noms: ['Longue-vue 308', 'Traqueur', 'Faucon', 'Dernier Mot'], dmg: 4.6, cad: 1.2, mag: 5, res: 20, sp: .035, spv: 0, rec: .082, recH: .012, suite: 0, kick: 2.8, zoom: 15, loin: [300, 1], tete: 2.2, rech: 2.4, stun: .5, push: 8, lunette: 1},
-  {n: 'Pistolet', c: 'Pistolet', id: 'pistolet', noms: ['Civil 9', 'Garde 9', 'Magistrat', 'Veuve Noire'], dmg: 1.02, cad: .17, mag: 15, res: 90, sp: .018, spv: .006, rec: .021, recH: .006, suite: .3, kick: 1.3, zoom: 48, loin: [24, .5], tete: 1.8, rech: 1.25}];
-/* niveau des armes, du gris au violet : plus de dégâts, un recul plus doux, un tir plus serré, un chargeur plus grand, une recharge plus rapide */
-export const NIV = [{n: 'commune', k: 1, r: 1, c: '#b6bec4', l: [.75, .8, .85]}, {n: 'renforcée', k: 1.14, r: .86, c: '#58d46a', l: [.25, 1.7, .35]}, {n: 'rare', k: 1.3, r: .72, c: '#3f9dff', l: [.2, .85, 2.5]}, {n: 'épique', k: 1.5, r: .58, c: '#b56bff', l: [1.3, .4, 2.6]}];
+  {n: 'Fusil d\'assaut', c: 'Fusil', id: 'fusil', noms: ['R16 Vétéran', 'Volk 74', 'Spectre 416', 'Spectre Noir'], dmg: 1, cad: .125, mag: 30, res: 90, auto: 1, sp: .016, spv: .004, rec: .0118, recH: .0042, suite: .55, kick: 1, zoom: 40, loin: [42, .7], tete: 1.7, rech: 1.9},
+  {n: 'Fusil à pompe', c: 'Pompe', id: 'pompe', noms: ['Fermier 12', 'Brise-porte', 'Tonnerre 870', 'Jugement'], dmg: .56, pl: 9, cad: .82, mag: 6, res: 18, sp: .052, spv: .042, rec: .062, recH: .014, suite: .1, kick: 2.4, zoom: 47, loin: [9, .3], tete: 1.4, rech: 2.2, stun: .3, push: 7},
+  {n: 'Mitraillette', c: 'Mitraillette', id: 'mitra', noms: ['Frelon 9', 'Frelon Court', 'Vipère 45', 'Vipère Fantôme'], dmg: .64, cad: .075, mag: 32, res: 96, auto: 1, sp: .026, spv: .012, rec: .0076, recH: .0056, suite: .8, kick: .7, zoom: 45, loin: [20, .55], tete: 1.5, rech: 1.6},
+  {n: 'Fusil de précision', c: 'Précision', id: 'sniper', noms: ['Longue-vue 308', 'Traqueur', 'Faucon', 'Dernier Mot'], dmg: 4.6, cad: 1.2, mag: 5, res: 10, sp: .035, spv: 0, rec: .082, recH: .012, suite: 0, kick: 2.8, zoom: 15, loin: [300, 1], tete: 2.2, rech: 2.4, stun: .5, push: 8, lunette: 1},
+  {n: 'Pistolet', c: 'Pistolet', id: 'pistolet', noms: ['Civil 9', 'Garde 9', 'Magistrat', 'Veuve Noire'], dmg: 1.02, cad: .17, mag: 15, res: 45, sp: .018, spv: .006, rec: .021, recH: .006, suite: .3, kick: 1.3, zoom: 48, loin: [24, .5], tete: 1.8, rech: 1.25}];
+/* l'état des armes, de l'usée à la militaire : plus de dégâts, un recul plus doux, un tir plus serré, un chargeur plus grand, une recharge plus rapide */
+export const NIV = [{n: 'usée', k: 1, r: 1, c: '#b3b6b2'}, {n: 'correcte', k: 1.14, r: .86, c: '#93b48a'}, {n: 'soignée', k: 1.3, r: .72, c: '#8aabc8'}, {n: 'militaire', k: 1.5, r: .58, c: '#ab98c4'}];
 /* l'arme en main, et son modèle dans les mains du héros */
 export const tenue = () => C.sacs[C.arme] || C.sacs[1 - C.arme], modele = s => s.i * 4 + s.k, nomArme = (i, k) => FEUX[i].noms[k], porte = i => C.sacs.some(s => s && s.i === i);
 /* le coup de crosse, à bout portant ou quand il n'y a plus de balles */
 const CROSSE = {clip: 'coup1', d: .46, at: .4, dmg: 1.9, r: 2.3, arc: 1.2};
-/* plaques de protection : trois au plus sur le gilet, six en réserve, une seconde pour en poser une */
-export const PLAQUES = 3, RESERVE = 6, POSE = .95;
-export const MODES = {paisible: {dmg: .5, wind: 1.45, navire: false, foule: 0}, aventure: {dmg: 1.05, wind: 1.05, navire: true, foule: 1}}, MODE = Object.assign({}, MODES.paisible);
-/* l'équipement spécial : rien de magique, du matériel de terrain */
-export const DONS = [{n: 'Molotov', cost: .22, cd: 6}, {n: 'Kit de soin', cost: .3, cd: 24}, {n: 'Appui mortier', cost: .5, cd: 45}];
+/* plaques de protection : trois au plus sur le gilet, trois dans le sac, un peu plus d'une seconde pour en poser une */
+export const PLAQUES = 3, RESERVE = 3, POSE = 1.2, SOIN = {ban: 2.4, vie: 4.2};
+export const MODES = {paisible: {dmg: .62, wind: 1.4, navire: false, foule: 0}, aventure: {dmg: 1.25, wind: 1, navire: true, foule: 1}}, MODE = Object.assign({}, MODES.paisible);
 
 /* ---------- les ennemis : leurs forces (les corps sont dans ennemis.js) ---------- */
 /* comment tirent les ennemis : n balles, une toutes les dt secondes, écart sp, distance préférée, ch : rafales avant de recharger, vise : temps de visée */
 export const TIRE = {pistolet: {n: 2, dt: .26, sp: .034, dmg: .07, near: 11, ch: 5, vise: .4}, fusil: {n: 4, dt: .12, sp: .034, dmg: .058, near: 17, ch: 4, vise: .42}, mitra: {n: 6, dt: .085, sp: .054, dmg: .042, near: 11, ch: 3, vise: .34}, pompe: {n: 1, pl: 6, dt: .3, sp: .08, dmg: .05, near: 6.5, ch: 4, vise: .42}, sniper: {n: 1, dt: .4, sp: .01, dmg: .24, near: 34, ch: 2, vise: 1.05, fil: 1}, chef: {n: 11, dt: .095, sp: .058, dmg: .05, near: 13, ch: 2, vise: .55}};
 export const KIND = {
-  rival: {nom: 'Survivant', hp: 7.5, pl: 4, k: 1, h: 1.84, r: .4, tete: .82, v: 4.2, wind: .6, dmg: .15, near: 2.5, rush: 6.5, touch: 2.15},
-  rodeur: {nom: 'Rôdeur', hp: 2.8, k: 1, h: 1.82, r: .4, tete: .82, v: 4.4, wind: .56, dmg: .15, near: 1.9, rush: 6.5, touch: 2.05},
-  pillard: {nom: 'Homme de clan', hp: 4, k: 1, h: 1.84, r: .4, tete: .82, v: 3.9, wind: .6, dmg: .15, near: 2.5, rush: 6.5, touch: 2.15, gren: .45},
-  soldat: {nom: 'Déserteur', hp: 5, pl: 2, k: 1, h: 1.86, r: .4, tete: .82, v: 4, wind: .6, dmg: .16, near: 2.5, rush: 6.5, touch: 2.15, gren: .8},
-  guetteur: {nom: 'Guetteur', hp: 2.6, k: 1, h: 1.82, r: .4, tete: .82, v: 3.6, wind: .6, dmg: .13, near: 2.5, rush: 6, touch: 2.1},
-  lourd: {nom: 'Brute blindée', hp: 8, pl: 9, k: 1.15, h: 1.98, r: .46, tete: .83, v: 3, wind: .8, dmg: .24, near: 2.8, rush: 7.5, touch: 2.4},
-  chef: {nom: 'Silas', hp: 70, pl: 18, k: 1.2, h: 2.04, r: .48, tete: .83, v: 3.9, wind: .7, dmg: .24, near: 2.8, rush: 8, touch: 2.5, gren: 1}
+  rival: {nom: 'Survivant', hp: 3.6, pl: 2, k: 1, h: 1.84, r: .4, tete: .82, v: 4.2, wind: .6, dmg: .15, near: 2.5, rush: 6.5, touch: 2.15},
+  rodeur: {nom: 'Rôdeur', hp: 2, k: 1, h: 1.82, r: .4, tete: .82, v: 4.4, wind: .56, dmg: .15, near: 1.9, rush: 6.5, touch: 2.05},
+  pillard: {nom: 'Homme de clan', hp: 2.7, k: 1, h: 1.84, r: .4, tete: .82, v: 3.9, wind: .6, dmg: .15, near: 2.5, rush: 6.5, touch: 2.15, gren: .45},
+  soldat: {nom: 'Déserteur', hp: 3, pl: 1.6, k: 1, h: 1.86, r: .4, tete: .82, v: 4, wind: .6, dmg: .16, near: 2.5, rush: 6.5, touch: 2.15, gren: .8},
+  guetteur: {nom: 'Guetteur', hp: 2, k: 1, h: 1.82, r: .4, tete: .82, v: 3.6, wind: .6, dmg: .13, near: 2.5, rush: 6, touch: 2.1},
+  lourd: {nom: 'Brute blindée', hp: 5, pl: 5, k: 1.15, h: 1.98, r: .46, tete: .83, v: 3, wind: .8, dmg: .24, near: 2.8, rush: 7.5, touch: 2.4},
+  chef: {nom: 'Silas', hp: 28, pl: 10, k: 1.2, h: 2.04, r: .48, tete: .83, v: 3.9, wind: .7, dmg: .24, near: 2.8, rush: 8, touch: 2.5, gren: 1}
 }; const grand = f => f.kind === 'chef' || f.kind === 'lourd';
-const barTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); barTex.needsUpdate = true;
 function Foe() {
-  const bar = [0x10131c, 0xffffff].map((c, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: barTex, color: c, transparent: true, opacity: i ? 1 : .65, depthTest: false, depthWrite: false, fog: false})); s.center.set(0, .5); s.renderOrder = 8 + i; s.visible = false; scene.add(s); return s; });
-  return {g: null, body: null, ry: 0, bar, live: false, x: 0, z: 0, vx: 0, vz: 0, dying: 0, st: 'marche', t: 0, cd: 0, stun: 0, zone: null, id: Math.random() * 9, kind: 'rodeur', hp: 3, max: 3, seen: 0, hit: 0};
+  return {g: null, body: null, ry: 0, live: false, x: 0, z: 0, vx: 0, vz: 0, dying: 0, st: 'marche', t: 0, cd: 0, stun: 0, zone: null, id: Math.random() * 9, kind: 'rodeur', hp: 3, max: 3, seen: 0, hit: 0};
 }
 /* le chemin le plus court vers le joueur, calculé sur une grille d'un mètre : les ennemis contournent les murs au lieu de pousser dedans */
 const VN = W.SIZE, VV = 44, VOIE = {g: null, d: new Uint16Array(VN * VN), q: new Int32Array(VN * VN), t: 9, x: 1e9, z: 1e9}, vi = v => Math.max(1, Math.min(VN - 2, Math.floor(v + VN / 2)));
@@ -56,15 +52,17 @@ export const foes = Array.from({length: 22}, Foe);
 /* jamais dans un mur : la place libre la plus proche */
 export function place(x, z, m = .8) { for (let r = 0; r < 14; r += .7) for (let k = 0; k < (r ? 12 : 1); k++) { const a = k / 12 * 6.283 + r, u = x + Math.cos(a) * r, v = z + Math.sin(a) * r; if (H(u, v) > .4 && W.libre(u, v, m, true)) return [u, v]; } return [x, z]; }
 export function spawn(kind, x, z, zone = null, v) {
-  [x, z] = place(x, z, .4 + KIND[kind].k * .5); const f = foes.find(q => !q.live), body = f && N.take(kind, v); if (!body) return null; const K = KIND[kind];
+  [x, z] = place(x, z, .4 + KIND[kind].k * .5); let f = foes.find(q => !q.live), body = N.take(kind, v);
+  /* plus de place : le plus vieux des corps laissés au sol disparaît */
+  while (!f || !body) { const q = foes.filter(q => q.live && q.dying > 3 && (body || q.kind === kind)).sort((a, b) => b.dying - a.dying)[0]; if (!q) { if (body) N.give(body); return null; } gone(q); f ||= q; body ||= N.take(kind, v); } const K = KIND[kind];
   Object.assign(f, {body, g: body.g, sp: 0, px: x, pz: z, ry: R(0, 6.283), x, z, kind, zone, live: true, dying: 0, st: 'marche', t: 0, cd: R(.6, 1.5), stun: 0, vx: 0, vz: 0, hp: K.hp, max: K.hp, seen: 0, hit: 0, n: 0, alerte: 0, vue: false, vueT: Math.random() * .2, vuA: 99, flair: 0, expo: 0, tir: kind === 'chef' ? TIRE.chef : TIRE[body.tir], pl: K.pl || 0, plM: K.pl || 1, aveugle: 0, nb: 0, tuto: false, home: null, camp: 'c_' + (zone || 'libre'), cb: null, cbT: 0, hostile: true, mene: null, qui: null, doux: 0, fache: 0, y: H(x, z), nom: null, r: null, flash: 0, rec: 0, vise: null,
     plan: '', planT: 0, cv: null, sorti: false, bas: 0, basV: 0, role: '', sait: null, bal: 9, rech: 0, fui: false, bx: x, bz: z, colle: 0, gr: Math.random() < (K.gren || 0) ? kind === 'chef' ? 9 : 1 : 0, rond: 0, tape: 0});
   if (f.tir) f.bal = f.tir.ch; f.g.scale.setScalar(1); if (kind === 'chef') C.boss = f; return f;
 }
 export const alive = z => foes.filter(f => f.live && !f.dying && (z === undefined || f.zone === z)).length;
-export const rends = f => { gone(f); f.bar.forEach(b => { b.visible = false; }); };
-const gone = f => { f.live = false; if (f.body) { N.give(f.body); f.body = null; } };
-export function clear() { foes.forEach(f => { gone(f); f.bar.forEach(b => { b.visible = false; }); }); C.boss = null; balles.length = 0; obus.length = 0; depot.vide(); C.nums.length = 0; }
+export const rends = f => gone(f);
+const gone = f => { f.live = false; depot.parti(f); if (f.body) { N.give(f.body); f.body = null; } };
+export function clear() { foes.forEach(gone); C.boss = null; tirs.length = 0; depot.vide(); }
 /* qui vise qui : chaque camp se bat contre les autres, et le plus proche est la cible */
 function quiVise(f, dt, p) {
   if (f.cb && (f.cb === p || f.cb.live && !f.cb.dying) && (f.cbT -= dt) > 0) return f.cb;
@@ -77,10 +75,7 @@ let MELEE = false; export const melee = v => { MELEE = v; };
 export function blesse(f, dmg, par) { if (!f.live || f.dying) return 'rate'; if (f.kind === 'rival') dmg *= .42; /* un survivant sait encaisser, il ne tombe pas au premier barrage */ const a = Math.min(f.pl, dmg); f.pl -= a; f.hp -= dmg - a; f.hit = Math.max(f.hit, .5); f.seen = 2; touche(f); if (f.hp <= 0) meurt(f, par); return 'touche'; }
 /* touché : il sait d'où ça vient, et change de place */
 function touche(f) { f.alerte = Math.max(f.alerte, 8); f.flair = 1; if (f.cv && f.st === 'marche' && !f.sorti && Math.random() < .5) f.planT = 0; }
-function meurt(f, par) { f.dying = .01; f.bas = 0; const loin = P ? Math.hypot(f.x - P.x, f.z - P.z) : 0; if (loin < 60) S.vanish(loin); if (par === 'moi') { C.kills++; C.elim = {n: f.nom || KIND[f.kind].nom, t: 0}; S.elimine(); C.souffle = Math.min(1, C.souffle + .15); if (C.at.soif && !C.down) C.vie = Math.min(1, C.vie + .2); } for (const q of foes) if (q !== f && q.live && !q.dying && q.camp === f.camp && Math.hypot(q.x - f.x, q.z - f.z) < 22) { q.alerte = Math.max(q.alerte, 9); q.planT = Math.min(q.planT, .3); } if (par === 'moi' || loin < 40) lache(f); G?.mort?.(f, par); }
-/* les atouts des coffres bleus : ils durent jusqu'à la fin de la partie */
-export const ATOUTS = {vif: {n: 'Pied léger', d: 'Tu cours douze pour cent plus vite', l: [.4, 1.7, .6]}, main: {n: 'Mains rapides', d: 'Recharges et plaques bien plus rapides', l: [1.7, 1.25, .3]}, lourd: {n: 'Balles lourdes', d: 'Tes tirs font dix-huit pour cent de dégâts en plus', l: [1.9, .65, .2]}, cuir: {n: 'Peau dure', d: 'Tu encaisses vingt pour cent de mieux', l: [.75, 1, 1.3]}, soif: {n: 'Second souffle', d: 'Chaque élimination te rend vingt de vie', l: [1.9, .3, .45]}, vent: {n: 'Grands poumons', d: 'Ton endurance revient deux fois plus vite', l: [.3, 1.4, 1.9]}, radar: {n: 'Radar', d: 'Les ennemis proches apparaissent sur la mini carte', l: [1.2, .55, 1.9]}};
-for (const a of Object.values(ATOUTS)) a.c = '#' + a.l.map(v => Math.round(Math.min(1, .38 + v * .33) * 255).toString(16).padStart(2, '0')).join('');
+function meurt(f, par) { f.dying = .01; f.bas = 0; const loin = P ? Math.hypot(f.x - P.x, f.z - P.z) : 0; if (loin < 60) S.vanish(loin); if (par === 'moi') { C.kills++; C.elim = {n: f.nom || KIND[f.kind].nom, t: 0}; S.elimine(); } for (const q of foes) if (q !== f && q.live && !q.dying && q.camp === f.camp && Math.hypot(q.x - f.x, q.z - f.z) < 22) { q.alerte = Math.max(q.alerte, 9); q.planT = Math.min(q.planT, .3); } if (loin < 90) depot.corps(f); G?.mort?.(f, par); }
 export function banish() { foes.forEach(f => { if (f.live && !f.dying) f.dying = .01; }); C.boss = null; }
 
 /* ---------- effets ---------- */
@@ -96,24 +91,23 @@ let P = null, face = 0, G = null;
 const near = (r, cone = 9) => { let b = null, m = 1e9; for (const f of foes) if (f.live && !f.dying) { const dx = f.x - P.x, dz = f.z - P.z, d = Math.hypot(dx, dz) - KIND[f.kind].k * .45; if (d > r) continue; const a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - face), Math.cos(Math.atan2(dx, dz) - face))); if (a > cone) continue; const s = d + a * 1.3; if (s < m) { m = s; b = f; } } return b; };
 export function hit(f, dmg, push = 5, stun = .28, o = {}) {
   if (!f.live || f.dying) return; alerte(f); touche(f);
-  C.nums.push({x: f.x, y: H(f.x, f.z) + (o.y || KIND[f.kind].h * .8), z: f.z, v: Math.max(1, Math.round(dmg * 25)), c: !!o.crit, p: f.pl > 0, t: 0, f}); if (f.pl > 0) { const a = Math.min(f.pl, dmg); f.pl -= a; dmg -= a; S.plaque(); if (f.pl <= 0) { S.brise(); C.casse = {t: 0}; W.burst(V3(f.x, H(f.x, f.z) + 1.3, f.z), 10); } } C.marque = {t: 0, c: !!o.crit, k: f.hp - dmg <= 0}; if (f.tuto && C.lock) dmg = Math.min(dmg, f.hp - .5); f.hp -= dmg; f.fache = 14; f.hit = o.balle ? Math.max(f.hit, .6) : 1; f.seen = 4; const big = grand(f), dx = f.x - P.x, dz = f.z - P.z, d = Math.hypot(dx, dz) || 1; f.vx += dx / d * push * (big ? .25 : 1); f.vz += dz / d * push * (big ? .25 : 1); if (stun > 0 && (!big || stun > 1)) { f.stun = Math.max(f.stun, big ? stun * .6 : stun); if (f.st === 'arme' && !big) { f.st = 'marche'; f.cd = R(.7, 1.3); } }
+  if (f.pl > 0) { const a = Math.min(f.pl, dmg); f.pl -= a; dmg -= a; S.plaque(); if (f.pl <= 0) { S.brise(); C.casse = {t: 0}; W.burst(V3(f.x, H(f.x, f.z) + 1.3, f.z), 10); } } C.marque = {t: 0, c: !!o.crit, k: f.hp - dmg <= 0}; if (f.tuto && C.lock) dmg = Math.min(dmg, f.hp - .5); f.hp -= dmg; f.fache = 14; f.hit = o.balle ? Math.max(f.hit, .6) : 1; f.seen = 4; const big = grand(f), dx = f.x - P.x, dz = f.z - P.z, d = Math.hypot(dx, dz) || 1; f.vx += dx / d * push * (big ? .25 : 1); f.vz += dz / d * push * (big ? .25 : 1); if (stun > 0 && (!big || stun > 1)) { f.stun = Math.max(f.stun, big ? stun * .6 : stun); if (f.st === 'arme' && !big) { f.st = 'marche'; f.cd = R(.7, 1.3); } }
   if (!o.balle) { C.stop = Math.max(C.stop, dmg > 2 ? .09 : .05); C.shake = Math.max(C.shake, dmg > 2 ? .5 : .22); S.impact(dmg); } C.stat.hit++;
   if (f.hp <= 0) { meurt(f, 'moi'); if (f.kind === 'chef') { C.boss = null; C.bossDone = true; for (const q of foes) if (q !== f && q.live && !q.dying && q.zone === f.zone) { q.plan = 'fuite'; q.planT = 9; q.fui = true; } C.stop = .3; C.shake = 1; } }
 }
 export function frappe() { if (C.atk || C.dash > 0 || C.down) return; C.rech = C.poseT = 0; C.atk = {c: CROSSE, d: CROSSE.d, t: 0, done: false}; const f = near(CROSSE.r + 1.4, 1.6); if (f) face = Math.atan2(f.x - P.x, f.z - P.z); C.face = face; S.swing(0); }
 /* poser une plaque : on garde la touche, une seconde par plaque, tirer ou esquiver interrompt */
-export function plaque(v) { C.poseV = v; if (!v || C.poseT > 0 || C.down) return; if (C.bouc > .995) { C.note = 'Ton gilet est déjà plein'; C.noteT = 1.4; return; } if (!C.plq) { C.note = 'Plus de plaques'; C.noteT = 1.4; S.sec(); return; } C.poseT = POSE * (C.at.main ? .65 : 1); C.rech = 0; C.atk = null; S.garde(); }
+export function plaque(v) { C.poseV = v; if (!v || C.poseT > 0 || C.down) return; if (C.bouc > .995) { C.note = 'Ton gilet est déjà plein'; C.noteT = 1.4; return; } if (!C.plq) { C.note = 'Plus de plaques'; C.noteT = 1.4; S.sec(); return; } C.poseT = POSE; C.rech = 0; C.atk = null; S.garde(); }
 export function dodge(dx, dz) { if (C.dash > 0 || C.souffle < .14 || C.down) return; C.souffle -= .14; const l = Math.hypot(dx, dz); if (l < .1) { dx = -Math.sin(face); dz = -Math.cos(face); } else { dx /= l; dz /= l; } C.dash = .32; C.dx = dx; C.dz = dz; C.inv = .36; C.atk = null; C.poseT = 0; C.stat.dodge++; S.dodge(); }
-export function don(i) {
-  const D = DONS[i]; if (C.dons <= i || C.cd[i] > 0 || C.souffle < D.cost || C.down) return; C.souffle -= D.cost; C.cd[i] = D.cd; C.lift = 1; C.rech = C.poseT = 0;
-  if (i === 0) G.molotov?.();
-  if (i === 1) { C.soin = 5; C.bouc = Math.min(1, C.bouc + 1 / PLAQUES); S.soin(); C.note = 'Bandage en cours'; C.noteT = 2; }
-  if (i === 2) { const {o, d} = G.mire(), t = Math.min(70, W.rayon(o, d, 70)), q = o.clone().addScaledVector(d, t - .5), y = H(q.x, q.z); G.signal?.(q.x, y, q.z); for (let k = 0; k < 7; k++) obus.push({t: 2.4 + k * .42 + R(0, .2), x: q.x + R(-5, 5), z: q.z + R(-5, 5), s: 0}); C.note = 'Tir de mortier demandé, éloigne-toi'; C.noteT = 2.4; S.radio(0); }
+/* se soigner : un bandage arrête le sang et rend un peu de vie, une trousse remet presque debout. On ralentit, et un choc interrompt tout */
+export function soigne() {
+  if (C.soinT > 0 || C.down) return; if (!(C.saigne > 0) && C.vie > .97) { note('Tu n\'es pas blessé'); return; } const k = C.trousse && (C.vie < .45 || !C.ban) ? 'vie' : C.ban ? 'ban' : null; if (!k) { note('Plus rien pour te soigner. Cherche une pharmacie'); S.sec(); return; }
+  C.soinK = k; C.soinT = C.soinM = SOIN[k]; C.rech = C.poseT = 0; C.atk = null; S.bande(C.soinM);
 }
-const obus = [];
+const note = (t, d = 1.8) => { C.note = t; C.noteT = d; };
 function hurt(dmg, fx0, fz0, balle) { // un coup arrive : les plaques prennent d'abord, la vie ensuite
   if (C.inv > 0 || C.down) return 'rate'; const a = Math.atan2(fx0 - P.x, fz0 - P.z);
-  let q = dmg * MODE.dmg / (C.pv || 1) * (C.auto ? .55 : 1) * (C.at.cuir ? .8 : 1); const n0 = Math.ceil(C.bouc * PLAQUES - .02), b = Math.min(C.bouc, q); C.bouc -= b; q -= b; C.vie -= q; if (b && Math.ceil(C.bouc * PLAQUES - .02) < n0) S.brise(); C.calme = 0; C.hurt = Math.max(C.hurt, balle ? .6 : 1); C.inv = balle ? .05 : .6; C.shake = Math.max(C.shake, balle ? .28 : .7); C.coup = {a, t: 0}; if (!balle) C.atk = null; b ? S.plaque() : S.hurt(); return 'touche';
+  let q = dmg * MODE.dmg / (C.pv || 1) * (C.auto ? .55 : 1); const n0 = Math.ceil(C.bouc * PLAQUES - .02), b = Math.min(C.bouc, q); C.bouc -= b; q -= b; C.vie -= q; if (b && Math.ceil(C.bouc * PLAQUES - .02) < n0) S.brise(); C.calme = 0; C.hurt = Math.max(C.hurt, balle ? .6 : 1); C.soinT = 0; C.inv = balle ? .05 : .6; if (q > .03 && Math.random() < (balle ? MODE.foule ? .42 : .26 : .2) + q) { if (!(C.saigne > 0)) note(`Tu saignes. ${C.ban || C.trousse ? 'Mets un bandage' : 'Trouve un bandage'}`, 3); C.saigne = 1; } C.shake = Math.max(C.shake, balle ? .28 : .7); C.coup = {a, t: 0}; if (!balle) C.atk = null; b ? S.plaque() : S.hurt(); return 'touche';
 }
 
 /* souffle d'une explosion sur le joueur */
@@ -122,18 +116,20 @@ export const souffle = (dmg, x, z) => { C.inv = Math.min(C.inv, 0); return hurt(
 /* ---------- tirer ---------- */
 const flash = W.glow(3, 1.7, .6, .001), feuL = new THREE.PointLight(0xffb060, 0, 12, 1.6); flash.visible = true; scene.add(flash, feuL); let flashT = 0;
 /* balles et traçantes : un seul dessin pour toutes */
-const NT = 96, trait = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({color: 0xffffff, fog: false}), NT), balles = [], traces = [], mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), va = V3(0, 0, 0), vb = V3(0, 0, 0), vc = V3(0, 0, 0), Z1 = V3(0, 0, 1), col = new THREE.Color(); trait.frustumCulled = false; trait.renderOrder = 6; for (let i = 0; i < NT; i++) trait.setColorAt(i, col.setRGB(1, 1, 1)); trait.count = 0; scene.add(trait);
+const NT = 96, trait = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({color: 0xffffff, fog: false}), NT), tirs = [], traces = [], mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), va = V3(0, 0, 0), vb = V3(0, 0, 0), vc = V3(0, 0, 0), Z1 = V3(0, 0, 1), col = new THREE.Color(); trait.frustumCulled = false; trait.renderOrder = 6; for (let i = 0; i < NT; i++) trait.setColorAt(i, col.setRGB(1, 1, 1)); trait.count = 0; scene.add(trait);
 const segment = (a, b, e, r, g, bl) => { if (trait.count >= NT) return; vc.copy(b).sub(a); const l = vc.length(); if (l < .01) return; qt.setFromUnitVectors(Z1, vc.divideScalar(l)); mt.compose(vb.copy(a).addScaledVector(vc, l / 2).clone(), qt, V3(e, e, l)); trait.setMatrixAt(trait.count, mt); trait.setColorAt(trait.count++, col.setRGB(r, g, bl)); };
 /* un membre du groupe est touché ou a vu quelqu'un : il prévient ceux qui l'entendent et chacun prend un rôle */
 const alerte = (f, cb = P) => { let k = 0; for (const q of foes) if (q.live && !q.dying && (q === f || q.camp === f.camp && Math.hypot(q.x - f.x, q.z - f.z) < 26)) { if (q.alerte <= 0 || !q.role) { q.role = ['appui', 'flanc', 'assaut', 'appui', 'flanc'][k % 5]; q.planT = Math.min(q.planT, R(.1, .7)); } k++; q.alerte = Math.max(q.alerte, 9); q.flair = 1; if (cb) { q.sait ||= {x: 0, z: 0}; if (q.vuA > .5) { q.sait.x = cb.x; q.sait.z = cb.z; } } } };
 /* un bruit : ceux qui l'entendent viennent voir */
-export const bruit = (x, z, r) => { for (const f of foes) if (f.live && !f.dying && Math.hypot(f.x - x, f.z - z) < r) { f.sait ||= {x: 0, z: 0}; if (f.vuA > 1) { f.sait.x = x + R(-3, 3); f.sait.z = z + R(-3, 3); } if (f.alerte <= 0) { f.alerte = 7; f.planT = R(.2, .8); } } };
+export const oreilles = [], bruit = (x, z, r) => { for (const f of oreilles) f(x, z, r); for (const f of foes) if (f.live && !f.dying && Math.hypot(f.x - x, f.z - z) < r) { f.sait ||= {x: 0, z: 0}; if (f.vuA > 1) { f.sait.x = x + R(-3, 3); f.sait.z = z + R(-3, 3); } if (f.alerte <= 0) { f.alerte = 7; f.planT = R(.2, .8); } } };
 /* quel ennemi se trouve sur cette ligne ? */
 export function cible(o, d, max, min = 0) { let b = null; const l2 = d.x * d.x + d.z * d.z; if (l2 < 1e-6) return null; for (const f of foes) { if (!f.live || f.dying) continue; const K = KIND[f.kind], ex = o.x - f.x, ez = o.z - f.z, q = ex * d.x + ez * d.z, D = q * q - l2 * (ex * ex + ez * ez - K.r * K.r); if (D < 0) continue; const t = Math.max(0, (-q - Math.sqrt(D)) / l2); if (t < min || t > max || (b && t > b.t)) continue; const g = H(f.x, f.z), y = o.y + d.y * (t + (K.r * .5)), lo = g + (K.bas || 0), hi = g + K.h; if (y < lo || y > hi + .08) continue; b = {f, t, y: y - g, tete: !!K.tete && y > g + K.h * K.tete}; } return b; }
 /* changer d'arme : une des deux qu'on porte */
 export const arme = s => { if (s === C.arme || !C.sacs[s] || C.atk || C.down) return false; C.arme = s; C.rech = C.poseT = 0; C.cad = Math.max(C.cad, .32); C.sort = 1; S.garde(); return true; };
 export const cap = (i, k = 0) => Math.round(FEUX[i].mag * (C.chargeur || 1) * (1 + .1 * k));
-export function recharge() { const s = tenue(), A = FEUX[s.i]; if (C.rech > 0 || s.m >= cap(s.i, s.k) || C.res[s.i] <= 0 || C.down) return; C.poseT = 0; C.rech = C.rechM = A.rech * (1 - .07 * s.k) * (C.at.main ? .65 : 1); C.stat.rech++; S.recharge(s.i); }
+export function recharge() { const s = tenue(), A = FEUX[s.i]; if (C.rech > 0 || s.m >= cap(s.i, s.k) || C.res[s.i] <= 0 || C.down) return; C.poseT = 0; C.rech = C.rechM = A.rech * (1 - .07 * s.k); C.stat.rech++; S.recharge(s.i); }
+/* une boîte de munitions : un demi-chargeur pour chaque arme portée */
+export const balles = (n = 1) => { for (const i of new Set(C.sacs.filter(Boolean).map(s => s.i))) { const A = FEUX[i]; C.res[i] = Math.min(A.res, C.res[i] + Math.ceil(A.mag * .5 * n)); } };
 export const remplir = k => FEUX.forEach((A, i) => { C.res[i] = Math.min(A.res, C.res[i] + Math.ceil(A.res * k)); });
 function tirer() {
   const s = tenue(), i = s.i, A = FEUX[i]; if (s.m <= 0) { C.gach = false; if (C.res[i] > 0) recharge(); else { const j = 1 - C.arme, q = C.sacs[j]; if (q && q.m + C.res[q.i] > 0) { S.sec(); arme(j); } else { C.note = 'Plus de balles, frappe ou cherche des munitions'; C.noteT = 2; frappe(); } } return; }
@@ -143,26 +139,21 @@ function tirer() {
   S.tir(i, s.k > 2 && i !== 1); C.shake = Math.max(C.shake, A.pl || A.lunette ? .34 : .1); flashT = .05;
   const {o, d} = G.mire(), m = G.bouche(modele(s), V3(0, 0, 0)), t0 = Math.max(0, (P.x - o.x) * d.x + (P.z - o.z) * d.z) * .85, vus = new Map(); flash.position.copy(m).addScaledVector(d, .12);
   for (let k = 0; k < (A.pl || 1); k++) { const a = R(0, 6.283), r = Math.sqrt(R(0, 1)) * e, u = va.set(-d.z, 0, d.x).normalize().clone(), w = u.clone().cross(d), q = d.clone().addScaledVector(u, Math.cos(a) * r).addScaledVector(w, Math.sin(a) * r).normalize(), o2 = o.clone().addScaledVector(q, t0), mur = W.rayon(o2, q, 170), sur = W.rayon.sur, h = cible(o2, q, mur), L = h ? h.t : mur, fin = o2.clone().addScaledVector(q, L);
-    if (!A.pl || k % 2 === 0) traces.push({a: m, b: fin, t: 0, l: m.distanceTo(fin)}); if (h) { const D = L + t0; let g = A.dmg * NIV[s.k].k * (C.at.lourd ? 1.18 : 1) * (h.tete ? A.tete : 1) * (D > A.loin[0] ? Math.max(A.loin[1], 1 - (D - A.loin[0]) / A.loin[0]) : 1); const z = vus.get(h.f) || {g: 0, tete: false, y: h.y}; z.g += g; z.tete ||= h.tete; vus.set(h.f, z); W.burst(fin, 3); } else if (mur < 169) { if (sur?.casse) G.casse?.(sur, A.dmg, 'moi'); W.burst(fin, A.pl ? 2 : 4); if (k === 0) S.ricochet(L); } }
+    if (!A.pl || k % 2 === 0) traces.push({a: m, b: fin, t: 0, l: m.distanceTo(fin)}); if (h) { const D = L + t0; let g = A.dmg * NIV[s.k].k * (h.tete ? A.tete : 1) * (D > A.loin[0] ? Math.max(A.loin[1], 1 - (D - A.loin[0]) / A.loin[0]) : 1); const z = vus.get(h.f) || {g: 0, tete: false, y: h.y}; z.g += g; z.tete ||= h.tete; vus.set(h.f, z); W.burst(fin, 3); } else if (mur < 169) { if (sur?.casse) G.casse?.(sur, A.dmg, 'moi'); W.burst(fin, A.pl ? 2 : 4); if (k === 0) S.ricochet(L); } }
   for (const [f, z] of vus) { hit(f, z.g, A.push || .8, A.stun && z.g > 1.6 ? A.stun : 0, {balle: 1, crit: z.tete, y: z.y + .25}); S.touche(z.tete); } bruit(P.x, P.z, s.k > 2 && i !== 1 ? 15 : A.lunette || A.pl ? 46 : 38);
 }
 /* écart du tir : bouger, sauter et tirer longtemps ouvrent le viseur ; viser, s'accroupir le ferment */
 export const ecart = (A = FEUX[tenue().i]) => (A.sp + (A.spv - A.sp) * C.visee) * (1 - .08 * tenue().k) * (1 + C.sp * 1.3 + (C.air > .1 ? 1.1 : 0) + Math.min(1, C.vite / 8) * .7) * (C.bas < 1.5 ? .75 : 1);
 /* une balle ennemie : les premières passent à côté, et une cible qui court ou glisse est bien plus dure à toucher */
-function balle(f, m, T, moi) { const a = f.vise, d = V3(a.x - m.x, a.y - m.y, a.z - m.z).normalize(), e = T.sp * (MODE.foule ? 1 : 1.4) * (1 + 1.5 * Math.exp(-f.expo * .9)) * (moi ? 1 + Math.min(1, C.vite / 9) * .6 : 1); d.x += R(-e, e); d.y += R(-e, e) * .6; d.z += R(-e, e); d.normalize(); const mur = W.rayon(m, d, 90); balles.push({sur: W.rayon.sur, p: m.clone(), d, v: T.fil ? 150 : MODE.foule ? 84 : 66, t: 0, max: mur, dmg: T.dmg, ox: f.x, oz: f.z, camp: f.camp, de: f}); f.flash = .06; }
+function balle(f, m, T, moi) { const a = f.vise, d = V3(a.x - m.x, a.y - m.y, a.z - m.z).normalize(), e = T.sp * (MODE.foule ? 1 : 1.4) * (1 + 1.5 * Math.exp(-f.expo * .9)) * (moi ? 1 + Math.min(1, C.vite / 9) * .6 : 1); d.x += R(-e, e); d.y += R(-e, e) * .6; d.z += R(-e, e); d.normalize(); const mur = W.rayon(m, d, 90); tirs.push({sur: W.rayon.sur, p: m.clone(), d, v: T.fil ? 150 : MODE.foule ? 84 : 66, t: 0, max: mur, dmg: T.dmg, ox: f.x, oz: f.z, camp: f.camp, de: f}); f.flash = .06; }
 const touchent = (b, a, L) => { for (const o of foes) { if (!o.live || o.dying || o.camp === b.camp) continue; const K = KIND[o.kind], ex = o.x - a.x, ez = o.z - a.z, u = Math.max(0, Math.min(L, ex * b.d.x + ez * b.d.z)), y = a.y + b.d.y * u - H(o.x, o.z); if (Math.hypot(a.x + b.d.x * u - o.x, a.z + b.d.z * u - o.z) < K.r && y > (K.bas || 0) && y < K.h) { blesse(o, b.dmg * 5, b.de); return true; } } return false; };
 const bouche = (f, o) => f.body.bouche(o);
 const pano = f => { const a = Math.atan2(f.x - P.x, f.z - P.z) - G.cap(); return Math.max(-.8, Math.min(.8, -Math.sin(a + Math.PI))); };
 /* ---------- ce que laissent les ennemis ---------- */
 /* le butin lui-même est dans butin.js, qui se branche ici */
-export const depot = {pose() {}, vide() {}}; export const pose = (k, x, z, o) => depot.pose(k, x, z, o);
+export const depot = {pose() {}, vide() {}, corps() {}, parti() {}}; export const pose = (k, x, z, o) => depot.pose(k, x, z, o);
 const TYPE = {fusil: 0, pompe: 1, mitra: 2, sniper: 3, pistolet: 4};
-function lache(f) {
-  const j = (k, o) => pose(k, f.x, f.z, o), u = R(0, 1), t = TYPE[f.body?.tir], riv = f.kind === 'rival'; if (f.kind === 'chef') { j('arme', {i: 0, k: 3}); j('mun'); j('plaque', {n: 2}); return; } if (t !== undefined || Math.random() < .5) j('mun');
-  if (u < (riv || grand(f) ? 1 : MODE.foule ? .4 : .32)) j('plaque', {n: riv || grand(f) ? 2 : 1}); if (C.vie < .75 ? R(0, 1) < .5 : R(0, 1) < .1) j('vie'); if (R(0, 1) < (f.kind === 'soldat' ? .3 : .13)) j('gren');
-  /* il laisse l'arme qu'il tenait */
-  if (t !== undefined && (riv || f.kind === 'soldat' || grand(f) || R(0, 1) < .3)) j('arme', {i: t, k: f.body.niv});
-}
+export const typeArme = f => TYPE[f.body?.tir];
 
 /* ---------- la tête des ennemis ---------- */
 /* chercher un abri : derrière un obstacle proche, hors de vue de la cible, avec un endroit d'où tirer juste à côté */
@@ -189,24 +180,27 @@ function reflechit(f, d, cb, moi) {
 /* aller quelque part : tout droit si c'est près, sinon par le chemin calculé ; un blocage fait changer d'avis */
 const but = {x: 0, z: 0, d: 0}; function vers(f, x, z, v, dt, moi, cb) { let dx = x - f.x, dz = z - f.z; const l = Math.hypot(dx, dz) || 1; but.d = l; if (moi && l > 5 && Math.hypot(x - cb.x, z - cb.z) < 6 && suis(f)) { dx = pas_.x; dz = pas_.z; } else { dx /= l; dz /= l; } const k = Math.min(1, l / .5) * v; but.x = dx * k; but.z = dz * k; if (l > .8 && f.sp < v * .22) { if ((f.colle += dt) > .9) { f.colle = 0; f.planT = 0; f.cv = null; f.plan = 'pas'; f.role = f.role === 'flanc' ? 'appui' : f.role; } } else f.colle = Math.max(0, f.colle - dt); return but; }
 
+/* un corps reste au sol une minute et demie, le temps d'être fouillé */
+const CORPS = 90;
 /* ---------- une image ---------- */
 export function update(dt, T, p, f0, play, safe, game) {
   if (play) voie(dt, p); budget = 0;
-  P = p; G = game; face = f0; C.face = null; for (const k of ['burst', 'hurt', 'inv', 'dash']) C[k] = Math.max(0, C[k] - dt * (k === 'burst' ? 1.9 : k === 'hurt' ? 1.4 : 1)); C.lift = Math.max(0, (C.lift || 0) - dt * 2.2); C.sort = Math.max(0, (C.sort || 0) - dt * 3.2); C.para = Math.max(0, (C.para || 0) - dt); for (let i = 0; i < 3; i++) C.cd[i] = Math.max(0, C.cd[i] - dt); C.shake = Math.max(0, C.shake - dt * 2.2);
-  const arm = tenue(), arm0 = FEUX[arm.i]; C.cad -= dt; C.feuT += dt; C.calme += dt; if (C.feuT > .3) { C.raf = 0; C.derive = T % 6.283; } C.sp = Math.max(0, C.sp - dt * 2.6); C.rec = Math.max(0, C.rec - dt * 9 * Math.max(.5, C.rec)); C.noteT = Math.max(0, (C.noteT || 0) - dt); const libre = play && !C.down && C.dash <= 0; { const w = libre && C.veut && !(C.poseT > 0) && C.rech <= 0 ? 1 : 0; C.visee += (w - C.visee) * Math.min(1, dt * 14); if (Math.abs(w - C.visee) < .01) C.visee = w; }
+  P = p; G = game; face = f0; C.face = null; for (const k of ['burst', 'hurt', 'inv', 'dash']) C[k] = Math.max(0, C[k] - dt * (k === 'burst' ? 1.9 : k === 'hurt' ? 1.4 : 1)); C.lift = Math.max(0, (C.lift || 0) - dt * 2.2); C.sort = Math.max(0, (C.sort || 0) - dt * 3.2); C.para = Math.max(0, (C.para || 0) - dt); C.shake = Math.max(0, C.shake - dt * 2.2);
+  const arm = tenue(), arm0 = FEUX[arm.i]; C.cad -= dt; C.feuT += dt; C.calme += dt; if (C.feuT > .3) { C.raf = 0; C.derive = T % 6.283; } C.sp = Math.max(0, C.sp - dt * 2.6); C.rec = Math.max(0, C.rec - dt * 9 * Math.max(.5, C.rec)); C.noteT = Math.max(0, (C.noteT || 0) - dt); const libre = play && !C.down && C.dash <= 0; { const w = libre && C.veut && !(C.poseT > 0) && !(C.soinT > 0) && !C.occupe && C.rech <= 0 ? 1 : 0; C.visee += (w - C.visee) * Math.min(1, dt * 14); if (Math.abs(w - C.visee) < .01) C.visee = w; }
   if (C.rech > 0) { C.rech -= dt; if (C.rech <= 0) { const q = Math.min(cap(arm.i, arm.k) - arm.m, C.res[arm.i]); arm.m += q; C.res[arm.i] -= q; C.rech = 0; } }
-  if (C.poseT > 0) { if (!libre || C.neuf) { C.poseT = 0; } else if ((C.poseT -= dt) <= 0) { C.poseT = 0; C.plq--; C.bouc = Math.min(1, (Math.floor(C.bouc * PLAQUES + .02) + 1) / PLAQUES); C.stat.plaque++; S.pose(); if (C.poseV && C.plq && C.bouc < .995) { C.poseT = POSE * (C.at.main ? .65 : 1); S.garde(); } } }
-  if (libre && !(C.poseT > 0) && !C.atk) { if (C.gach && C.cad <= 0 && C.rech <= 0 && (arm0.auto || C.neuf)) { C.neuf = false; tirer(); } else if (tenue() === arm && arm.m <= 0 && C.res[arm.i] > 0 && C.rech <= 0 && C.cad <= -.1) recharge(); }
-  if (play) { C.souffle = Math.min(1, C.souffle + dt * (C.at.vent ? .26 : .12)); if (C.soin > 0) { C.soin -= dt; C.vie = Math.min(1, C.vie + dt * .11); } C.vie = Math.min(1, C.vie + dt * (C.hunt < .08 && C.calme > 6 && !MODE.foule ? .03 : 0)); }
-  for (let i = obus.length - 1; i >= 0; i--) { const q = obus[i]; q.t -= dt; if (!q.s && q.t < .7) { q.s = 1; S.siffle(); } if (q.t <= 0) { obus.splice(i, 1); G.boum?.(q.x, H(q.x, q.z), q.z, 5.4, 5.5, 'moi'); } }
+  if (C.poseT > 0) { if (!libre || C.neuf) { C.poseT = 0; } else if ((C.poseT -= dt) <= 0) { C.poseT = 0; C.plq--; C.bouc = Math.min(1, (Math.floor(C.bouc * PLAQUES + .02) + 1) / PLAQUES); C.stat.plaque++; S.pose(); if (C.poseV && C.plq && C.bouc < .995) { C.poseT = POSE; S.garde(); } } }
+  if (libre && !(C.poseT > 0) && !(C.soinT > 0) && !C.occupe && !C.atk) { if (C.gach && C.cad <= 0 && C.rech <= 0 && (arm0.auto || C.neuf)) { C.neuf = false; tirer(); } else if (tenue() === arm && arm.m <= 0 && C.res[arm.i] > 0 && C.rech <= 0 && C.cad <= -.1) recharge(); }
+  if (play) { C.souffle = Math.min(1, C.souffle + dt * .12); /* la vie ne remonte jamais seule : une plaie coule tant qu'on ne l'a pas bandée */
+    if (C.saigne > 0) { C.vie = Math.max(.02, C.vie - dt * (MODE.foule ? .0105 : .007) * (1 + Math.min(1, C.vite / 8) * .5)); if ((C.goutte -= dt) < 0) { C.goutte = 2.4; S.coeur(); G.goutte?.(); } }
+    if (C.soinT > 0) { if (!libre || C.neuf || C.vite > 7) C.soinT = 0; else if ((C.soinT -= dt) <= 0) { const t = C.soinK === 'vie'; C.soinT = 0; C[t ? 'trousse' : 'ban']--; C.saigne = 0; C.vie = Math.min(1, C.vie + (t ? .7 : .25)); C.stat.soin++; S.soin(); note(t ? 'Tu te sens mieux' : 'La plaie est bandée'); } } }
   // coup de crosse
-  if (C.atk) { const A = C.atk, c = A.c; A.t += dt; const u = A.t / A.d; if (!A.done && u >= c.at) { A.done = true; let b = null, m = 9; for (const f of foes) if (f.live && !f.dying) { const dx = f.x - p.x, dz = f.z - p.z, d = Math.hypot(dx, dz) - KIND[f.kind].k * .45, a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - f0), Math.cos(Math.atan2(dx, dz) - f0))); if (d < c.r && (a < c.arc || d < .5) && d < m) { m = d; b = f; } } if (b) hit(b, c.dmg, 7, .6); } if (u >= 1) C.atk = null; }
+  if (C.atk) { const A = C.atk, c = A.c; A.t += dt; const u = A.t / A.d; if (!A.done && u >= c.at) { A.done = true; let b = null, m = 9; for (const f of foes) if (f.live && !f.dying) { const dx = f.x - p.x, dz = f.z - p.z, d = Math.hypot(dx, dz) - KIND[f.kind].k * .45, a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - f0), Math.cos(Math.atan2(dx, dz) - f0))); if (d < c.r && (a < c.arc || d < .5) && d < m) { m = d; b = f; } } if (b) hit(b, c.dmg, 7, .6); else G.cogne?.(p.x, p.z, f0); } if (u >= 1) C.atk = null; }
   // ennemis
   trait.count = 0; let hunt = 0, busy = 0; for (const f of foes) if (f.live && f.cb === p && (f.st === 'arme' || f.st === 'frappe')) busy++; const maxi = MODE.foule ? 4 : 3;
   for (const f of foes) {
     if (!f.live) continue; const K = KIND[f.kind], ph = f.id * 7, TI = f.tir; f.hit *= Math.exp(-dt * 9); f.seen -= dt; f.t += dt; f.alerte -= dt; f.flash = Math.max(0, f.flash - dt); f.vuA += dt; const cb = quiVise(f, dt, p), moi = cb === p, dx = cb.x - f.x, dz = cb.z - f.z, d = Math.hypot(dx, dz) || 1, dj = moi ? d : Math.hypot(p.x - f.x, p.z - f.z), boss = f.kind === 'chef', cH = moi ? C.bas * .6 : KIND[cb.kind].h * .55; let vRaise = 0, vStrike = 0, tx = 0, tz = 0, bas = 0;
     if (f.aveugle > 0) { f.aveugle -= dt; f.vue = false; f.vueT = .3; f.alerte = 0; f.hostile = false; if (f.st === 'arme') f.st = 'marche'; if (f.aveugle <= 0) f.cbT = 0; }
-    if (f.dying) { f.dying += dt; f.vx *= Math.exp(-dt * 5); f.vz *= Math.exp(-dt * 5); if (f.dying >= 3.6) { gone(f); for (const b of f.bar) b.visible = false; continue; } }
+    if (f.dying) { f.dying += dt; f.vx *= Math.exp(-dt * 5); f.vz *= Math.exp(-dt * 5); if (f.dying >= CORPS) { gone(f); continue; } }
     else {
       f.cd -= dt; f.stun -= dt; f.planT -= dt; const eveil = f.alerte > 0 || f.tuto;
       /* les yeux : un champ de vision, une distance, un temps de réaction ; accroupi ou dans la fumée, on passe inaperçu */
@@ -224,7 +218,7 @@ export function update(dt, T, p, f0, play, safe, game) {
         if (f.planT <= 0) reflechit(f, d, cb, moi); const s = Math.sin(ph + T * .5) > 0 ? 1 : -1; let m = null;
         /* une grenade roule à ses pieds : il s'écarte */
         const g = G.danger?.(f.x, f.z); if (g) { const l = Math.hypot(f.x - g.x, f.z - g.z) || 1; tx = (f.x - g.x) / l * v * 1.5; tz = (f.z - g.z) / l * v * 1.5; f.cv = null; f.planT = Math.max(f.planT, .4); }
-        else if (f.plan === 'fuite') { tx = -dx / d * v * 1.35; tz = -dz / d * v * 1.35; if (d > 55 && !f.vue) { gone(f); for (const b of f.bar) b.visible = false; continue; } if (f.planT < .1) { f.plan = 'charge'; } }
+        else if (f.plan === 'fuite') { tx = -dx / d * v * 1.35; tz = -dz / d * v * 1.35; if (d > 55 && !f.vue) { gone(f); continue; } if (f.planT < .1) { f.plan = 'charge'; } }
         else if ((f.plan === 'abri' || f.plan === 'repli') && f.cv) { const q = f.cv, X = f.sorti ? q.px : q.x, Z = f.sorti ? q.pz : q.z; m = vers(f, X, Z, v * (f.sorti ? .7 : 1.25), dt, false, cb); tx = m.x; tz = m.z; const la = m.d < .55; if (la && !f.sorti) { bas = 1; if (f.plan === 'repli') { if (!f.soigne && f.t > 2.4) { f.soigne = true; f.hp = Math.min(f.max, f.hp + f.max * .3); } } if (f.cd < 0 && f.rech <= 0 && (!moi || busy < maxi)) { f.sorti = true; f.sT = 0; } if (f.vue && !q.debout && f.basV > .7 && (f.nu = (f.nu || 0) + dt) > .5) { f.nu = 0; f.planT = 0; } } if (f.sorti && (f.sT += dt) > 2.6 && !f.vue) { f.sorti = false; f.cd = R(.3, 1); f.planT = Math.min(f.planT, 1); } if (q.debout && f.sorti) bas = 0; }
         else if (f.plan === 'flanc') { m = vers(f, f.bx, f.bz, v * 1.3, dt, false, cb); tx = m.x; tz = m.z; if (m.d < 1.4) { f.planT = 0; f.role = 'appui'; } }
         else if (f.plan === 'fouille') { m = vers(f, f.sait.x, f.sait.z, v * .62, dt, moi, cb); tx = m.x; tz = m.z; if (m.d < 2.2) { f.sait.x = f.x + R(-9, 9); f.sait.z = f.z + R(-9, 9); f.alerte -= 1.6; } }
@@ -236,7 +230,7 @@ export function update(dt, T, p, f0, play, safe, game) {
       else if (f.mene) { const m = f.mene(f, dt); tx = m.x * K.v * 1.2; tz = m.z * K.v * 1.2; }
       else { /* tranquille : il fait sa ronde, s'arrête, regarde autour de lui */
         if ((f.rond -= dt) < 0) { f.rond = R(3, 8); const h = f.home || [f.x, f.z], r = f.home ? 6 : 13; f.bx = h[0] + R(-r, r); f.bz = h[1] + R(-r, r); f.pauseR = R(0, 1) < .4; f.role = ''; f.cv = null; f.aFlanc = false; f.sait = null; f.regard = f.ry + R(-1.6, 1.6); } if (!f.pauseR && H(f.bx, f.bz) > .5) { const l = Math.hypot(f.bx - f.x, f.bz - f.z); if (l > .8) { tx = (f.bx - f.x) / l * 1.25; tz = (f.bz - f.z) / l * 1.25; if (f.sp < .25) f.colle += dt; else f.colle = 0; if (f.colle > 1) { f.colle = 0; f.pauseR = true; } } } }
-      if (!boss && !f.zone && dj > 95) { gone(f); for (const b of f.bar) b.visible = false; continue; }
+      if (!boss && !f.zone && dj > 95) { gone(f); continue; }
       if (f.st === 'arme' || f.st === 'frappe' && f.tirM) { const k = f.cv ? 0 : TI && f.tirM ? .4 : .1; tx = (tx || f.vx) * k; tz = (tz || f.vz) * k; if (f.cv && f.sorti) { const m = vers(f, f.cv.px, f.cv.pz, 1.6, 0, false, cb); if (m.d > .4) { tx = m.x; tz = m.z; } } } if (!play) { tx = tz = 0; }
       const q = Math.min(1, dt * (f.st === 'frappe' && !f.tirM ? 1.2 : 6)); if (f.stun > 0) { f.vx *= Math.exp(-dt * 5); f.vz *= Math.exp(-dt * 5); } else { f.vx += (tx - f.vx) * q; f.vz += (tz - f.vz) * q; } if (H(f.x + f.vx * dt, f.z + f.vz * dt) > .1) W.avance(f, f.vx * dt, f.vz * dt, K.k * .4);
       for (const o of foes) if (o !== f && o.live && !o.dying) { const ax = f.x - o.x, az = f.z - o.z; if (Math.abs(ax) > 1.6 || Math.abs(az) > 1.6) continue; const l = Math.hypot(ax, az); if (l < 1.3 && l > .01) { f.x += ax / l * dt * 2; f.z += az / l * dt * 2; } }
@@ -246,21 +240,20 @@ export function update(dt, T, p, f0, play, safe, game) {
     const sp = Math.hypot(f.x - f.px, f.z - f.pz) / Math.max(dt, .001); f.px = f.x; f.pz = f.z; f.sp += (Math.min(sp, 9) - f.sp) * Math.min(1, dt * 10); f.basV += (bas - f.basV) * Math.min(1, dt * 7);
     f.y = H(f.x, f.z); const vu = dj < 170; if (f.g.visible !== vu) f.g.visible = vu; f.g.position.set(f.x, f.y, f.z); f.g.rotation.y = f.ry; f.rec = Math.max(0, f.rec - dt * 9); const mv = Math.atan2(f.vx, f.vz) - f.ry;
     /* loin du joueur, on anime une image sur deux ou trois : invisible à cette distance, et bien plus léger */
-    f.dtA = (f.dtA || 0) + dt; f.imA = (f.imA || 0) + 1; if (vu && f.imA >= (dj < 45 ? 1 : dj < 90 ? 2 : 4)) { f.body.update(f.dtA, T, {speed: f.sp, raise: vRaise, strike: vStrike, stun: f.stun > .15 && !f.dying ? Math.min(1, f.stun * 2) : 0, k: f.dying ? 1 - sm(2.8, 3.6, f.dying) : 1, hit: f.hit, dying: Math.min(1, f.dying * .8), alt: f.alt, tir: f.arm || 0, rec: f.rec, bas: f.basV > .5 ? 1 : 0, rech: f.rech > 0 ? 1 - f.rech / 2.1 : 0, move: Math.atan2(Math.sin(mv), Math.cos(mv)), pit: Math.atan2(f.y + 1.4 - (f.vise && f.st !== 'marche' ? f.vise.y : cb.y + 1.1), d)}); f.dtA = f.imA = 0; }
+    f.dtA = (f.dtA || 0) + dt; f.imA = (f.imA || 0) + 1; if (vu && f.imA >= (f.dying > 3 && f.dying < CORPS - 1 ? 30 : dj < 45 ? 1 : dj < 90 ? 2 : 4)) { f.body.update(f.dtA, T, {speed: f.sp, raise: vRaise, strike: vStrike, stun: f.stun > .15 && !f.dying ? Math.min(1, f.stun * 2) : 0, k: f.dying ? 1 - sm(CORPS - 1, CORPS, f.dying) : 1, hit: f.hit, dying: Math.min(1, f.dying * .8), alt: f.alt, tir: f.arm || 0, rec: f.rec, bas: f.basV > .5 ? 1 : 0, rech: f.rech > 0 ? 1 - f.rech / 2.1 : 0, move: Math.atan2(Math.sin(mv), Math.cos(mv)), pit: Math.atan2(f.y + 1.4 - (f.vise && f.st !== 'marche' ? f.vise.y : cb.y + 1.1), d)}); f.dtA = f.imA = 0; }
     if (f.flash > 0 && !f.dying) { const m = bouche(f, V3(0, 0, 0)); segment(m, V3(m.x + dx / d * .26, m.y, m.z + dz / d * .26), .1, 9, 5, 1.8); }
-    const sh = f.seen > 0 && !boss && !f.dying && !f.tuto; for (let i = 0; i < 2; i++) { const b = f.bar[i]; b.visible = sh; if (sh) { const w = .8; b.position.set(f.x, f.y + K.h + .26, f.z); const v = Math.max(.02, f.pl > 0 ? f.pl / f.plM : f.hp / f.max); if (i) b.material.color.setHex(f.pl > 0 ? 0x4fb0ff : 0xff5a48); b.center.set(.5 / (i ? v : 1), .5); b.scale.set(w * (i ? v : 1), .055, 1); } }
   }
   grenT -= dt;
   C.hunt += (hunt - C.hunt) * Math.min(1, dt * 2); S.tension(play ? C.hunt : 0);
   // balles ennemies : on peut les esquiver
-  for (let i = balles.length - 1; i >= 0; i--) { const b = balles[i], L = Math.min(b.v * dt, b.max - b.t), a = b.p.clone(); b.t += L; b.p.addScaledVector(b.d, L); const ex = p.x - a.x, ez = p.z - a.z, u = Math.max(0, Math.min(L, ex * b.d.x + ez * b.d.z)), y = a.y + b.d.y * u; let fin = b.t >= b.max - .01;
+  for (let i = tirs.length - 1; i >= 0; i--) { const b = tirs[i], L = Math.min(b.v * dt, b.max - b.t), a = b.p.clone(); b.t += L; b.p.addScaledVector(b.d, L); const ex = p.x - a.x, ez = p.z - a.z, u = Math.max(0, Math.min(L, ex * b.d.x + ez * b.d.z)), y = a.y + b.d.y * u; let fin = b.t >= b.max - .01;
     if (play && Math.hypot(a.x + b.d.x * u - p.x, a.z + b.d.z * u - p.z) < .42 && y > p.y && y < p.y + C.bas) { const r = hurt(b.dmg, b.ox, b.oz, true); if (r !== 'rate') fin = true; } else if (MELEE && touchent(b, a, L)) fin = true; else if (!b.sif && b.t > 6 && Math.hypot(b.p.x - p.x, b.p.z - p.z) < 2.2) { b.sif = true; S.siffle(); }
-    if (fin) { if (b.t >= b.max - .01) { W.burst(b.p, 1); if (b.sur?.casse && b.t < 59) G.casse?.(b.sur, .5, b.de); } balles.splice(i, 1); } else segment(a.copy(b.p).addScaledVector(b.d, -Math.min(1.5, b.t)), b.p, .035, 7, 1.5, .5); }
+    if (fin) { if (b.t >= b.max - .01) { W.burst(b.p, 1); if (b.sur?.casse && b.t < 59) G.casse?.(b.sur, .5, b.de); } tirs.splice(i, 1); } else segment(a.copy(b.p).addScaledVector(b.d, -Math.min(1.5, b.t)), b.p, .035, 7, 1.5, .5); }
   for (let i = traces.length - 1; i >= 0; i--) { const q = traces[i]; q.t += dt * 210; if (q.t > q.l + 5) { traces.splice(i, 1); continue; } const k = V3(0, 0, 0).copy(q.b).sub(q.a).divideScalar(q.l || 1); segment(q.a.clone().addScaledVector(k, Math.max(0, q.t - 5)), q.a.clone().addScaledVector(k, Math.min(q.l, q.t)), .026, 6, 4.2, 1.6); }
-  trait.instanceMatrix.needsUpdate = trait.instanceColor.needsUpdate = true; flashT -= dt; flash.scale.setScalar(flashT > 0 ? R(.5, .85) : .001); feuL.position.copy(flash.position); feuL.intensity = flashT > 0 ? 26 : 0; for (const n of C.nums) n.t += dt; if (C.nums.length && C.nums[0].t >= .8) C.nums = C.nums.filter(n => n.t < .8);
+  trait.instanceMatrix.needsUpdate = trait.instanceColor.needsUpdate = true; flashT -= dt; flash.scale.setScalar(flashT > 0 ? R(.5, .85) : .001); feuL.position.copy(flash.position); feuL.intensity = flashT > 0 ? 26 : 0;
   for (const w of wave) if (w.visible) { w.t += dt * 2.1; w.scale.setScalar(.3 + w.R * (1 - (1 - Math.min(1, w.t)) ** 3)); w.material.uniforms.uA.value = 1 - w.t; if (w.t >= 1) w.visible = false; }
 }
 let grenT = 0;
 /* ce que montre le corps du marcheur */
-export function look() { const A = C.atk, s = tenue(), F = FEUX[s.i]; return {gun: !C.auto, arme: modele(s), visee: C.montre || 0, rec: C.rec, rech: C.poseT > 0 ? 1 - C.poseT / POSE : C.rech > 0 ? 1 - C.rech / (C.rechM || 1) : C.sort > 0 ? C.sort * .5 : 0, lunette: F.lunette && C.visee > .7, combat: false, down: C.down, lift: Math.max(C.burst, C.lift || 0), air: C.air, dash: C.dash > 0 ? Math.sin(Math.min(1, C.dash / .32) * Math.PI) : 0, hit: Math.max(0, C.hurt - .55) * 2.2, plaques: Math.ceil(C.bouc * PLAQUES - .02), atk: A ? {clip: A.c.clip, u: Math.min(1, A.t / A.d), w: Math.min(1, A.t / .07) * Math.min(1, Math.max(0, (A.d - A.t) / .09 + .25))} : null}; }
-export function reset() { clear(); grenT = 6; Object.assign(C, {vie: 1, souffle: 1, burst: 0, hurt: 0, hunt: 0, inv: 0, poseT: 0, poseV: false, plq: 2, leth: {k: 'frag', n: 1}, tact: {k: 'fumi', n: 1}, elim: null, casse: null, auto: null, para: 0, dash: 0, atk: null, cd: [0, 0, 0], dons: 0, soin: 0, stop: 0, shake: 0, kills: 0, boss: null, bossDone: false, down: 0, air: 0, arme: 0, sacs: [{i: 0, k: 0, m: 30}, null], pv: 1, chargeur: 1, vit: 1, at: {}, lock: false, bouc: 1, calme: 9, res: [120, 0, 0, 0, 0], cad: 0, rech: 0, visee: 0, veut: false, gach: false, neuf: false, sp: 0, rec: 0, recul: 0, reculH: 0, raf: 0, feuT: 9, nums: [], marque: null, coup: null, noteT: 0, stat: {hit: 0, plaque: 0, dodge: 0, burst: 0, jump: 0, tir: 0, rech: 0, glisse: 0, saut2: 0}}); }
+export function look() { const A = C.atk, s = tenue(), F = FEUX[s.i]; return {gun: !C.auto, arme: modele(s), visee: C.montre || 0, rec: C.rec, fouille: C.occupe || (C.soinT > 0 ? 'soin' : 0), rech: C.poseT > 0 ? 1 - C.poseT / POSE : C.rech > 0 ? 1 - C.rech / (C.rechM || 1) : C.sort > 0 ? C.sort * .5 : 0, lunette: F.lunette && C.visee > .7, combat: false, down: C.down, lift: Math.max(C.burst, C.lift || 0), air: C.air, dash: C.dash > 0 ? Math.sin(Math.min(1, C.dash / .32) * Math.PI) : 0, hit: Math.max(0, C.hurt - .55) * 2.2, plaques: Math.ceil(C.bouc * PLAQUES - .02), atk: A ? {clip: A.c.clip, u: Math.min(1, A.t / A.d), w: Math.min(1, A.t / .07) * Math.min(1, Math.max(0, (A.d - A.t) / .09 + .25))} : null}; }
+export function reset() { clear(); grenT = 6; Object.assign(C, {vie: 1, souffle: 1, burst: 0, hurt: 0, hunt: 0, inv: 0, poseT: 0, poseV: false, plq: 1, ban: 1, trousse: 0, saigne: 0, goutte: 0, soinT: 0, occupe: 0, leth: {k: 'frag', n: 1}, tact: {k: 'fumi', n: 1}, elim: null, casse: null, auto: null, para: 0, dash: 0, atk: null, sacM: 8, stop: 0, shake: 0, kills: 0, boss: null, bossDone: false, down: 0, air: 0, arme: 0, sacs: [{i: 0, k: 0, m: 30}, null], pv: 1, chargeur: 1, vit: 1, lock: false, bouc: 1, calme: 9, res: [120, 0, 0, 0, 0], cad: 0, rech: 0, visee: 0, veut: false, gach: false, neuf: false, sp: 0, rec: 0, recul: 0, reculH: 0, raf: 0, feuT: 9, marque: null, coup: null, noteT: 0, stat: {hit: 0, plaque: 0, soin: 0, fouille: 0, dodge: 0, burst: 0, jump: 0, tir: 0, rech: 0, glisse: 0, saut2: 0}}); }
