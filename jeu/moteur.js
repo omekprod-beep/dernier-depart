@@ -1,4 +1,4 @@
-/* Dernier Départ V25 : le moteur d'image. Occlusion, lumière dans l'air, reflets du sol mouillé, halo, étalonnage. */
+/* Dernier Départ V26 : le moteur d'image. Occlusion, lumière dans l'air, reflets du sol mouillé, halo, étalonnage. */
 import * as THREE from 'three';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';

@@ -1,4 +1,4 @@
-/* Dernier Départ V25 : la partie (règles, commandes, caméra, fin) */
+/* Dernier Départ V26 : la partie (règles, commandes, caméra, fin) */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';

@@ -1,4 +1,4 @@
-/* Dernier Départ V25 : le combat. Cinq familles d'armes en quatre niveaux, deux armes sur soi, recul, plaques, et des ennemis qui réfléchissent. */
+/* Dernier Départ V26 : le combat. Cinq familles d'armes en quatre niveaux, deux armes sur soi, recul, plaques, et des ennemis qui réfléchissent. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
@@ -209,8 +209,8 @@ export function update(dt, T, p, f0, play, safe, game) {
       f.expo = f.vue ? Math.min(3, f.expo + dt) : Math.max(0, f.expo - dt * .8); if (moi && eveil && f.hostile && d < 40) hunt = Math.max(hunt, boss ? 1 : 1 - d / 40);
       const rage = boss && f.hp < f.max * .5 ? 1.35 : 1, v = K.v * rage; if (f.rech > 0) { f.rech -= dt; if (f.rech <= 0) f.bal = TI.ch; }
       if (f.stun > 0) f.st = f.st === 'frappe' ? 'marche' : f.st;
-      else if (f.st === 'arme' && f.tirM) { /* il épaule : c'est le moment de bouger ; seul le tireur d'élite laisse voir son point rouge */
-        const w = TI.vise * MODE.wind / rage; f.vise ||= V3(cb.x, cb.y + 1, cb.z); if (f.vue) f.vise.lerp(vb.set(cb.x, cb.y + cH, cb.z), Math.min(1, dt * (TI.fil ? 3.2 : 7))); if (TI.fil) { const m = bouche(f, V3(0, 0, 0)), L = m.distanceTo(f.vise), q = vc.copy(f.vise).sub(m).divideScalar(L).clone(); segment(m, V3(0, 0, 0).copy(m).addScaledVector(q, Math.min(W.rayon(m, q, L), L)), .008 + .006 * f.t / w, 3 + 3 * f.t / w, .15, .1); } if (f.t > w) { f.st = 'frappe'; f.t = 0; f.nb = 0; } }
+      else if (f.st === 'arme' && f.tirM) { /* il épaule : c'est le moment de bouger  */
+        const w = TI.vise * MODE.wind / rage; f.vise ||= V3(cb.x, cb.y + 1, cb.z); if (f.vue) f.vise.lerp(vb.set(cb.x, cb.y + cH, cb.z), Math.min(1, dt * (TI.fil ? 3.2 : 7))); if (f.t > w) { f.st = 'frappe'; f.t = 0; f.nb = 0; } }
       else if (f.st === 'frappe' && f.tirM) { if (f.vue) f.vise.lerp(vb.set(cb.x, cb.y + cH, cb.z), Math.min(1, dt * (MODE.foule ? 5 : 3))); while (f.nb < TI.n && f.t > f.nb * TI.dt) { const m = bouche(f, V3(0, 0, 0)); for (let k = 0; k < (TI.pl || 1); k++) balle(f, m, TI, moi); f.nb++; f.rec = 1; if (dj < 90) S.tirE(TI, dj, pano(f), f.body.tir); } if (f.t > TI.n * TI.dt + .15) { f.st = 'marche'; f.t = 0; f.bal--; f.n++; f.sorti = false; f.cd = R(.8, 1.9) * MODE.wind / rage; if (f.bal <= 0) { f.rech = 2.1; f.planT = Math.min(f.planT, .1); } } }
       else if (f.st === 'arme') { const w = K.wind * MODE.wind / rage; if (f.t > w) { f.st = 'frappe'; f.t = 0; f.touch = false; f.vx = dx / d * K.rush; f.vz = dz / d * K.rush; S.lunge(K.k); } }
       else if (f.st === 'frappe') { if (!f.touch && d < K.touch && f.t > .1 && (!moi || Math.max(C.air, C.haut || 0) < 1.3)) { f.touch = true; const r = moi ? hurt(K.dmg, f.x, f.z) : blesse(cb, K.dmg * 9, f); if (r !== 'rate') { f.vx = -dx / d * 6; f.vz = -dz / d * 6; } } if (f.t > .42) { f.st = 'marche'; f.cd = R(1.1, 2.2) * MODE.wind / rage; f.t = 0; } tx = f.vx; tz = f.vz; }
@@ -248,8 +248,8 @@ export function update(dt, T, p, f0, play, safe, game) {
   // balles ennemies : on peut les esquiver
   for (let i = tirs.length - 1; i >= 0; i--) { const b = tirs[i], L = Math.min(b.v * dt, b.max - b.t), a = b.p.clone(); b.t += L; b.p.addScaledVector(b.d, L); const ex = p.x - a.x, ez = p.z - a.z, u = Math.max(0, Math.min(L, ex * b.d.x + ez * b.d.z)), y = a.y + b.d.y * u; let fin = b.t >= b.max - .01;
     if (play && Math.hypot(a.x + b.d.x * u - p.x, a.z + b.d.z * u - p.z) < .42 && y > p.y && y < p.y + C.bas) { const r = hurt(b.dmg, b.ox, b.oz, true); if (r !== 'rate') fin = true; } else if (MELEE && touchent(b, a, L)) fin = true; else if (!b.sif && b.t > 6 && Math.hypot(b.p.x - p.x, b.p.z - p.z) < 2.2) { b.sif = true; S.siffle(); }
-    if (fin) { if (b.t >= b.max - .01) { W.burst(b.p, 1); if (b.sur?.casse && b.t < 59) G.casse?.(b.sur, .5, b.de); } tirs.splice(i, 1); } else segment(a.copy(b.p).addScaledVector(b.d, -Math.min(1.5, b.t)), b.p, .035, 7, 1.5, .5); }
-  for (let i = traces.length - 1; i >= 0; i--) { const q = traces[i]; q.t += dt * 210; if (q.t > q.l + 5) { traces.splice(i, 1); continue; } const k = V3(0, 0, 0).copy(q.b).sub(q.a).divideScalar(q.l || 1); segment(q.a.clone().addScaledVector(k, Math.max(0, q.t - 5)), q.a.clone().addScaledVector(k, Math.min(q.l, q.t)), .026, 6, 4.2, 1.6); }
+    if (fin) { if (b.t >= b.max - .01) { W.burst(b.p, 1); if (b.sur?.casse && b.t < 59) G.casse?.(b.sur, .5, b.de); } tirs.splice(i, 1); } else segment(a.copy(b.p).addScaledVector(b.d, -Math.min(.8, b.t)), b.p, .012, 2.2, 2, 1.7); }
+  for (let i = traces.length - 1; i >= 0; i--) { const q = traces[i]; q.t += dt * 210; if (q.t > q.l + 5) { traces.splice(i, 1); continue; } const k = V3(0, 0, 0).copy(q.b).sub(q.a).divideScalar(q.l || 1); segment(q.a.clone().addScaledVector(k, Math.max(0, q.t - 5)), q.a.clone().addScaledVector(k, Math.min(q.l, q.t)), .014, 3, 2.6, 2); }
   trait.instanceMatrix.needsUpdate = trait.instanceColor.needsUpdate = true; flashT -= dt; flash.scale.setScalar(flashT > 0 ? R(.5, .85) : .001); feuL.position.copy(flash.position); feuL.intensity = flashT > 0 ? 26 : 0;
   for (const w of wave) if (w.visible) { w.t += dt * 2.1; w.scale.setScalar(.3 + w.R * (1 - (1 - Math.min(1, w.t)) ** 3)); w.material.uniforms.uA.value = 1 - w.t; if (w.t >= 1) w.visible = false; }
 }

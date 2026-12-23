@@ -1,4 +1,4 @@
-/* Dernier Départ V25 : les corps des ennemis. Des survivants, rien que des survivants : rôdeurs, clans, déserteurs. Un seul maillage par corps, mouvements calés sur les règles du combat. */
+/* Dernier Départ V26 : les corps des ennemis. Des survivants, rien que des survivants : rôdeurs, clans, déserteurs. Un seul maillage par corps, mouvements calés sur les règles du combat. */
 import * as THREE from 'three';
 import {V3, toon} from './kit.js';
 import * as W from './monde.js';
@@ -34,7 +34,7 @@ class Homme {
     const bas = ez('bas', o.dying ? 0 : o.bas || 0, 7); if (bas > .01) { add('Crouch_Idle_Loop', bas * (1 - go), this.t % D('Crouch_Idle_Loop') / D('Crouch_Idle_Loop')); add('Crouch_Fwd_Loop', bas * go * .98, f); }
     const sn = o.strike > 0 ? 1 : o.raise > 0 ? 1 : 0, a0 = L.atk[1], c = o.alt ? L.alt : L.atk[0]; this.u2 = o.strike > 0 ? a0 + (1 - o.strike) * (1 - a0) : sn ? Math.min(a0, o.raise * a0) : this.u2 ?? 0; add(c, ez('a', sn, sn ? 16 : 7), this.u2); add(L.hit, ez('h', o.dying ? 0 : Math.min(1, o.stun * 1.4), 18), .35);
     if (o.dying) add(L.die, Math.min(1, o.dying * 9), Math.min(.97, o.dying * 1.35)); this.set(P); this.u.uK.value = o.k; this.u.uHit.value = o.hit;
-    if (this.tir) { let r = o.speed > .5 ? o.move || 0 : 0; if (Math.abs(r) > 1.8) r -= Math.PI * Math.sign(r); r = Math.max(-1.2, Math.min(1.2, r)); this.legs = (this.legs || 0) + (r - (this.legs || 0)) * Math.min(1, dt * 8); this.base.rotation.y = this.legs; this.base.updateMatrixWorld(true); if (Math.abs(this.legs) > .02) { qv.setFromAxisAngle(UP, -this.legs / 3); for (const n of ['spine_01', 'spine_02', 'spine_03']) tourne(this.bones[n], qv); } this.vk += ((o.tir ? 1 : 0) - this.vk) * Math.min(1, dt * 7); if (!o.dying && !sn) tenir(this, this.gun, {k: o.stun > .3 ? .4 : 1, v: this.vk, pit: Math.max(-.7, Math.min(.7, o.pit || 0)), rec: o.rec || 0, rech: o.rech || 0}); }
+    if (this.tir) { let r = o.speed > .5 ? o.move || 0 : 0; if (Math.abs(r) > 1.8) r -= Math.PI * Math.sign(r); r = Math.max(-.8, Math.min(.8, r)); this.legs = (this.legs || 0) + (r - (this.legs || 0)) * Math.min(1, dt * 8); this.base.rotation.y = this.legs; this.base.updateMatrixWorld(true); if (Math.abs(this.legs) > .02) { qv.setFromAxisAngle(UP, -this.legs / 3); for (const n of ['spine_01', 'spine_02', 'spine_03']) tourne(this.bones[n], qv); } this.vk += ((o.tir ? 1 : 0) - this.vk) * Math.min(1, dt * 7); if (!o.dying && !sn) tenir(this, this.gun, {k: o.stun > .3 ? .4 : 1, v: this.vk, pit: Math.max(-.7, Math.min(.7, o.pit || 0)), rec: o.rec || 0, rech: o.rech || 0}); }
   }
 }
 const qv = new THREE.Quaternion(), UP = V3(0, 1, 0), pool = {}; export const COUNT = Object.fromEntries(Object.keys(LOOK).map(k => [k, LOOK[k].f.length]));

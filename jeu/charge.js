@@ -1,4 +1,4 @@
-/* Dernier Départ V25 : l'écran de chargement. Vues du jeu en deux plans qui glissent l'un devant l'autre, présentation des lieux,
+/* Dernier Départ V26 : l'écran de chargement. Vues du jeu en deux plans qui glissent l'un devant l'autre, présentation des lieux,
    astuces avec les vraies touches du joueur et barre d'avancement. Tout bouge en CSS : le film continue pendant que le jeu travaille. */
 import {nom} from './reglages.js';
 const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };

@@ -80,7 +80,7 @@ h1{font:800 clamp(64px,8.2vw,148px)/.84 var(--T);margin:0;text-wrap:balance;colo
 /* en bas à droite : arme, chargeur, grenades, compétences */
 #cmd{position:fixed;right:26px;bottom:26px;z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:10px;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 .bg{display:flex;align-items:flex-end;gap:22px}
-.gres{display:flex;gap:16px}.gre{--c:#fff;position:relative;width:44px;height:58px;display:grid;justify-items:center;align-content:start}.gre svg{width:36px;height:36px;fill:var(--ink);filter:drop-shadow(0 1px 2px #000)}.gre b{position:absolute;right:-5px;top:15px;font:700 21px/1 var(--T);color:#fff}.gre span{display:none}.gre u{display:none}.gre kbd{margin-top:4px}.gre.vide{opacity:.35}
+.gre kbd{white-space:nowrap;font-size:12px;padding:2px 5px}.gres{display:flex;gap:16px}.gre{--c:#fff;position:relative;width:44px;height:58px;display:grid;justify-items:center;align-content:start}.gre svg{width:36px;height:36px;fill:var(--ink);filter:drop-shadow(0 1px 2px #000)}.gre b{position:absolute;right:-5px;top:15px;font:700 21px/1 var(--T);color:#fff}.gre span{display:none}.gre u{display:none}.gre kbd{margin-top:4px}.gre.vide{opacity:.35}
 
 #arsenal{display:flex;align-items:stretch;background:linear-gradient(90deg,transparent,rgba(12,14,15,.72) 22%);border-right:4px solid var(--n,var(--ink));padding:9px 16px 9px 60px}
 #mun{text-align:right;line-height:1;min-width:96px}#mun b{font:700 56px/.86 var(--T);font-variant-numeric:tabular-nums;color:#fff}#mun i{display:block;font:600 24px/1 var(--T);color:var(--doux);margin-top:5px;font-variant-numeric:tabular-nums}#mun.bas b{color:#ff6a4f}
@@ -157,7 +157,7 @@ body.pad,body.pad *{cursor:none!important}button.sel,input.sel{outline:3px solid
     <div><p class="txt" id="jeuT"></p>
     <div class="mode"><button id="m-paisible" aria-pressed="true">Paisible</button><button id="m-aventure" aria-pressed="false">Aventure</button><small id="modeT"></small></div></div>
     <div><div class="actions"><button id="play" disabled>Chargement…</button><button id="plB" class="alt">Ma planque</button><button id="regB" class="alt">Réglages</button><button id="sortB" class="alt" hidden>Quitter le jeu</button></div>
-    <p class="ctl" style="margin-top:14px"><span id="ctl"></span> <span>V25</span></p></div>
+    <p class="ctl" style="margin-top:14px"><span id="ctl"></span> <span>V26</span></p></div>
   </div>
 </div>
 <div class="bar t"></div><div class="bar b"></div>
@@ -191,9 +191,9 @@ body.pad,body.pad *{cursor:none!important}button.sel,input.sel{outline:3px solid
 <div id="planque" hidden><div><div class="tt"><div><h3>Ma planque</h3><p id="plR"></p></div><div><strong><span id="plV">0</span> vivres</strong><strong><span id="plF">0</span> de matériel</strong></div></div><p id="plC"></p><div id="plL"></div><button id="plX">Fermer</button></div></div>
 <div id="end" class="ov" hidden><div class="mc"><h2 id="endT"></h2><p id="endP"></p><small id="endS"></small><div id="endO"></div><div id="endG" hidden></div><div class="row"><button id="again">Repartir</button><button id="endM" class="alt">Menu principal</button><button id="plB2" class="alt" hidden>Ma planque</button></div></div></div>
 <script type="importmap">
-{"imports":{"./buggy.js":"./buggy.js?v=25","./butin.js":"./butin.js?v=25","./bvh.js":"./bvh.js?v=25","./charge.js":"./charge.js?v=25","./combat.js":"./combat.js?v=25","./depart.js":"./depart.js?v=25","./effets.js":"./effets.js?v=25","./ennemis.js":"./ennemis.js?v=25","./fouille.js":"./fouille.js?v=25","./jeu.js":"./jeu.js?v=25","./kit.js":"./kit.js?v=25","./manette.js":"./manette.js?v=25","./monde.js":"./monde.js?v=25","./moteur.js":"./moteur.js?v=25","./obst.js":"./obst.js?v=25","./perso.js":"./perso.js?v=25","./physique.js":"./physique.js?v=25","./quartiers.js":"./quartiers.js?v=25","./reglages.js":"./reglages.js?v=25","./son.js":"./son.js?v=25","./vie.js":"./vie.js?v=25","./vivant.js":"./vivant.js?v=25","./voile.js":"./voile.js?v=25","three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}
+{"imports":{"./buggy.js":"./buggy.js?v=26","./butin.js":"./butin.js?v=26","./bvh.js":"./bvh.js?v=26","./charge.js":"./charge.js?v=26","./combat.js":"./combat.js?v=26","./depart.js":"./depart.js?v=26","./effets.js":"./effets.js?v=26","./ennemis.js":"./ennemis.js?v=26","./fouille.js":"./fouille.js?v=26","./jeu.js":"./jeu.js?v=26","./kit.js":"./kit.js?v=26","./manette.js":"./manette.js?v=26","./monde.js":"./monde.js?v=26","./moteur.js":"./moteur.js?v=26","./obst.js":"./obst.js?v=26","./perso.js":"./perso.js?v=26","./physique.js":"./physique.js?v=26","./quartiers.js":"./quartiers.js?v=26","./reglages.js":"./reglages.js?v=26","./son.js":"./son.js?v=26","./vie.js":"./vie.js?v=26","./vivant.js":"./vivant.js?v=26","./voile.js":"./voile.js?v=26","three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}
 </script>
-<script type="module" src="charge.js?v=25"></script>
-<script type="module" src="jeu.js?v=25"></script>
+<script type="module" src="charge.js?v=26"></script>
+<script type="module" src="jeu.js?v=26"></script>
 </body>
 </html>
