@@ -1,4 +1,4 @@
-/* Dernier Départ V26 : les outils du style. Matières, chargement des modèles, plantation. */
+/* Dernier Départ V27 : les outils du style. Matières, chargement des modèles, plantation. */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -36,7 +36,7 @@ export const matieres = fetch('a/matieres.json').then(r => r.json()).then(async 
 export const MAT = `uniform sampler2DArray uMA,uMB;uniform float uDet;const vec4 AV[8]=vec4[8](${AVG.map(a => `vec4(${a.map(v => v.toFixed(4))})`)});vec3 mC=vec3(1.),mN=vec3(0.),dN=vec3(0.);float mR=1.;
 void mt(int l,float s,vec3 n){if(uDet<.5){mC=vec3(1.);mN=vec3(0.);mR=1.;return;}vec3 a=abs(n),X=dFdx(vW)*s,Y=dFdy(vW)*s,P=vW*s;vec2 u,x,y;bool h=a.y>max(a.x,a.z),w=a.x>a.z;if(h){u=P.xz;x=X.xz;y=Y.xz;}else if(w){u=P.zy;x=X.zy;y=Y.zy;}else{u=P.xy;x=X.xy;y=Y.xy;}vec4 b=textureGrad(uMB,vec3(u,float(l)),x,y);mC=textureGrad(uMA,vec3(u,float(l)),x,y).rgb/AV[l].rgb;mR=b.z/AV[l].w;vec2 t=(b.xy*2.-1.)*vec2(1.,-1.);mN=h?vec3(t.x,0.,t.y):w?vec3(0.,-t.y,t.x):vec3(t.x,-t.y,0.);}`;
 /* ce qui passe entre la caméra et le héros s'efface en pointillé */
-export const SEE = '{vec3 a=cameraPosition,b=uPl,ab=b-a;float t=clamp(dot(vW-a,ab)/dot(ab,ab),0.,1.);float d=length(vW-a-ab*t);if(t<.93&&h21(floor(gl_FragCoord.xy))>smoothstep(.7,1.9,d)+.05)discard;}';
+export const SEE = '{vec3 a=cameraPosition,b=uPl,ab=b-a;float t=clamp(dot(vW-a,ab)/dot(ab,ab),0.,1.);float d=length(vW-a-ab*t);if(t<.93&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(.7,1.9,d)+.05)discard;}';
 export const MAPS = 480, MAPG = `uniform sampler2D uMap;vec4 mp(vec2 p){return texture2D(uMap,p/${MAPS}.+.5);}`;
 /* hauteur où un mur est brisé : grandes brèches et petits éclats */
 export const RUIN = 'uniform float uCut,uSeed,uAmp;float ruine(vec2 p){float h=uCut+(fb(p*.22+uSeed)-.5)*22.*uAmp+(fb(p*.9+uSeed)-.5)*1.5;return floor(h/.5)*.5+(fb(p*5.)-.5)*.5;}';
@@ -57,7 +57,7 @@ diffuseColor.rgb*=mix(1.,.66,uWet);roughnessFactor*=mix(1.,mix(.32,.66,f),uWet);
 ${cut ? 'float e=smoothstep(.5,0.,hc-vW.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.3,.26)*(.5+f),e*.9);if(!gl_FrontFacing)diffuseColor.rgb*=.34;' : ''}}` : '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(dN,0.)).xyz*.9);'); fn?.(s); };
   /* lumière des enseignes et des lampes, calculée une fois pour toute la ville, et ciel caché par les murs */
   const f0 = m.onBeforeCompile; m.onBeforeCompile = s => { f0(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-{vec3 wn2=normalize(vG);vec2 lu=(vW.xz+wn2.xz*1.3)/${MAPS}.+.5;vec4 LU=texture2D(uLum,lu);float lh=vW.y-mp(vW.xz).r,ciel=mix(LU.a,1.,smoothstep(1.,20.,lh));reflectedLight.indirectDiffuse*=mix(.5,1.,ciel);reflectedLight.indirectSpecular*=mix(.4,1.,ciel);reflectedLight.directDiffuse+=diffuseColor.rgb*LU.rgb*uLumK*(.75+.25*wn2.y)*exp(-max(lh-3.5,0.)*.16);}`); };
+{vec3 wn2=normalize(vG);vec2 lu=(vW.xz+wn2.xz*1.3)/${MAPS}.+.5;vec4 LU=texture2D(uLum,lu);float lh=vW.y-mp(vW.xz).r,ciel=mix(LU.a,1.,smoothstep(1.,20.,lh));reflectedLight.indirectDiffuse*=mix(.68,1.,ciel);reflectedLight.indirectSpecular*=mix(.4,1.,ciel);reflectedLight.directDiffuse+=diffuseColor.rgb*LU.rgb*uLumK*(.75+.25*wn2.y)*exp(-max(lh-3.5,0.)*.16);}`); };
   m.customProgramCacheKey = () => (u.key || (fn ? fn.toString() : '')) + [k.dust, k.rust, k.moss, cut, !!k.see, gr].join(); if (cut) m.userData.ombre = () => ombre(U); return m; }
 export function ombre(U) { const m = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide}); m.onBeforeCompile = s => { Object.assign(s.uniforms, {uNt}, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;' + NOISE + FB + RUIN).replace('#include <clipping_planes_fragment>', 'if(vW.y>ruine(vW.xz))discard;'); }; m.customProgramCacheKey = () => 'ombre'; return m; }
 /* tube de lumière : une couleur plus forte que le blanc, que le halo fait briller */

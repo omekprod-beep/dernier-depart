@@ -1,4 +1,4 @@
-/* Dernier Départ V26 : le combat. Cinq familles d'armes en quatre niveaux, deux armes sur soi, recul, plaques, et des ennemis qui réfléchissent. */
+/* Dernier Départ V27 : le combat. Cinq familles d'armes en quatre niveaux, deux armes sur soi, recul, plaques, et des ennemis qui réfléchissent. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
