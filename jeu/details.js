@@ -1,4 +1,4 @@
-/* Dernier Départ V27 : ce que la ville a laissé traîner. Papiers, cartons, feuilles mortes et canettes au sol, gabions de terre autour de l'hélisurface, herbes des fossés. */
+/* Dernier Départ V28 : ce que la ville a laissé traîner. Papiers, cartons, feuilles mortes et canettes au sol, gabions de terre autour de l'hélisurface, herbes des fossés. */
 import * as THREE from 'three';
 /* un hasard à part : ajouter un détail ici ne déplace rien d'autre dans la ville */
 let g0 = 90127; const h = () => { g0 = g0 * 16807 % 2147483647; return g0 / 2147483647; }, E = (a, b) => a + (b - a) * h();

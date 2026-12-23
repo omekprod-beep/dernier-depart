@@ -1,4 +1,4 @@
-/* Dernier Départ V27 : les corps des ennemis. Des survivants, rien que des survivants : rôdeurs, clans, déserteurs. Un seul maillage par corps, mouvements calés sur les règles du combat. */
+/* Dernier Départ V28 : les corps des ennemis. Des survivants, rien que des survivants : rôdeurs, clans, déserteurs. Un seul maillage par corps, mouvements calés sur les règles du combat. */
 import * as THREE from 'three';
 import {V3, toon} from './kit.js';
 import * as W from './monde.js';

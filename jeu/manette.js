@@ -1,4 +1,4 @@
-/* Dernier Départ V27 : la manette, Xbox, PlayStation ou compatible. Déplacement et visée au stick, aide à la visée discrète, vibrations, menus. */
+/* Dernier Départ V28 : la manette, Xbox, PlayStation ou compatible. Déplacement et visée au stick, aide à la visée discrète, vibrations, menus. */
 import {O, manette} from './reglages.js';
 const $ = id => document.getElementById(id), PI2 = Math.PI * 2, B = {A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VUE: 8, MENU: 9, L3: 10, R3: 11, HAUT: 12, BAS: 13, GAUCHE: 14, DROITE: 15};
 export const P = {actif: false, la: false, lx: 0, ly: 0, rx: 0, ry: 0, gaz: 0};

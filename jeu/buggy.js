@@ -1,4 +1,4 @@
-/* Dernier Départ V27 : les pick-up. Quelques-uns démarrent encore. On va vite, et tout le monde entend le moteur. */
+/* Dernier Départ V28 : les pick-up. Quelques-uns démarrent encore. On va vite, et tout le monde entend le moteur. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';

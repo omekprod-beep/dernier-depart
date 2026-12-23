@@ -1,4 +1,4 @@
-/* Dernier Départ V27 : fouiller. Aucun coffre dans la rue : on cherche dans ce que la ville a laissé, voitures, casiers, frigos, pharmacies, sacs et corps. Cela prend du temps, et pendant ce temps on ne voit rien venir. */
+/* Dernier Départ V28 : fouiller. Aucun coffre dans la rue : on cherche dans ce que la ville a laissé, voitures, casiers, frigos, pharmacies, sacs et corps. Cela prend du temps, et pendant ce temps on ne voit rien venir. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
