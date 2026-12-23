@@ -1,4 +1,4 @@
-/* Dernier Départ V23 : les outils du style. Matières, chargement des modèles, plantation. */
+/* Dernier Départ V24 : les outils du style. Matières, chargement des modèles, plantation. */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -52,7 +52,7 @@ export function toon(o, fn) {
 ${gr ? `mt(${gr[0]},${F(gr[1])},wn);diffuseColor.rgb*=mix(vec3(1.),mC,${F(gr[2])});roughnessFactor=clamp(roughnessFactor*mix(1.,mR,.7),.05,1.);dN+=mN*${F(gr[3] ?? 1)};` : ''}
 ${k.rust ? `mt(1,.38,wn);float rl=dot(mC,vec3(.33)),cr=smoothstep(.45,.58,g*.65+f*.35+(st-.5)*.45-.2+(rl-1.)*.07+.14*${F(k.rust)}+.05*D)*${F(k.rust)};diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,clamp(rl,.4,1.5),.28),mix(vec3(.10,.035,.014),vec3(.34,.125,.04),smoothstep(.3,.7,f))*mix(vec3(1.),mC,.75),cr);dN+=mN*(.12+.9*cr);metalnessFactor*=1.-cr;roughnessFactor=mix(roughnessFactor,.92,cr);diffuseColor.rgb*=mix(1.,.5+.72*st,.7*(1.-abs(up)));diffuseColor.rgb*=.74+.48*g;` : ''}
 ${k.moss ? `float ms=smoothstep(.42,.62,g*.62+f*.38+up*.2-.07+.1*smoothstep(3.,0.,lo)${cut ? '+smoothstep(6.,0.,hc-vW.y)*.12' : ''})*J*${F(k.moss)};if(ms>.02){mt(7,.5,wn);diffuseColor.rgb=mix(diffuseColor.rgb,uMoss*(.4+1.*f)*mix(vec3(1.),vec3(dot(mC,vec3(.33))),.8),ms);dN=mix(dN,mN*1.2,ms);}roughnessFactor=mix(roughnessFactor,.95,ms);metalnessFactor*=1.-ms;` : ''}
-float du=clamp(smoothstep(.25,.95,up+(f-.5)*.9)+smoothstep(1.4,0.,lo+(g-.5)*2.)*.7+.13,0.,1.)*(.18+.72*D)*${F(k.dust)};if(du>.08){mt(2,.45,wn);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.15,.125,.095),uSand,.2+.75*D)*(.7+.6*f)*mix(vec3(1.),mC,.7),du);dN=mix(dN,mN*.7,du*.8);}roughnessFactor=mix(roughnessFactor,.96,du);metalnessFactor*=1.-du;
+float du=clamp(smoothstep(.25,.95,up+(f-.5)*.9)+smoothstep(1.1,0.,lo+(g-.5)*2.)*.6+.06,0.,1.)*(.16+.5*D)*${F(k.dust)};if(du>.08){mt(2,.45,wn);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.15,.125,.095),uSand,.2+.75*D)*(.7+.6*f)*mix(vec3(1.),mC,.7),du);dN=mix(dN,mN*.7,du*.8);}roughnessFactor=mix(roughnessFactor,.96,du);metalnessFactor*=1.-du;
 diffuseColor.rgb*=mix(1.,.66,uWet);roughnessFactor*=mix(1.,mix(.32,.66,f),uWet);
 ${cut ? 'float e=smoothstep(.5,0.,hc-vW.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.3,.26)*(.5+f),e*.9);if(!gl_FrontFacing)diffuseColor.rgb*=.34;' : ''}}` : '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(dN,0.)).xyz*.9);'); fn?.(s); };
   /* lumière des enseignes et des lampes, calculée une fois pour toute la ville, et ciel caché par les murs */
@@ -66,7 +66,7 @@ export const lueur = (c, k) => new THREE.MeshBasicMaterial({color: new THREE.Col
 /* ---------- modèles ---------- */
 const ld = new GLTFLoader(), cache = {}; export const prog = {n: 0, t: 0, on: null};
 /* chaque modèle est un .glb rangé en base64 dans un .json, pour rester lisible aussi quand la page est partagée */
-export const load = u => cache[u] ||= (prog.t++, fetch('a/' + u + '.json').then(r => { if (!r.ok) throw new Error('modèle ' + u); return r.json(); }).then(j => { const s = atob(j.glb), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return ld.parseAsync(b.buffer, ''); }).then(g => { g.scene.traverse(o => { if (o.isMesh && !o.geometry.attributes.normal) o.geometry = toCreasedNormals(o.geometry, .7); }); prog.n++; prog.on?.(); return g; }));
+export const load = u => cache[u] ||= (prog.t++, fetch('a/' + u + '.json').then(r => { if (!r.ok) throw new Error('modèle ' + u); return r.json(); }).then(j => { const s = atob(j.glb), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return ld.parseAsync(b.buffer, '').then(g => { g.k = j.k; return g; }); }).then(g => { g.scene.traverse(o => { if (o.isMesh && !o.geometry.attributes.normal) o.geometry = toCreasedNormals(o.geometry, .7); }); prog.n++; prog.on?.(); return g; }));
 /* les pièces d'un modèle rangé dans un lot, prêtes à fusionner */
 export async function parts(lot, name) { const g = await load(lot), n = g.scene.getObjectByName(name), out = []; if (!n) throw new Error('pièce ' + name); g.scene.updateMatrixWorld(true); n.traverse(o => { if (o.isMesh) { const q = flat(o.geometry); q.applyMatrix4(o.matrixWorld); out.push({g: q, m: o.material}); } }); return out; }
 /* géométries compactées : on revient à des nombres simples avant de les transformer */

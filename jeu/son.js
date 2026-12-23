@@ -48,7 +48,7 @@ function morceau(n, t) {
   if (vieux?.s) { const d = n === 'combat' ? .5 : 1.6; vieux.g.gain.cancelScheduledValues(t); vieux.g.gain.setTargetAtTime(0, t, d); vieux.s.stop(t + d * 6); let p = vieux.pos + t - vieux.t0; if (p > vieux.B) p = vieux.A + (p - vieux.A) % (vieux.B - vieux.A); vieux.pos = p; vieux.vu = t; vieux.s = null; }
   const s = AC.createBufferSource(), g = gain(0); s.buffer = q.b; s.loop = true; s.loopStart = q.A; s.loopEnd = q.B; const p = n === 'explo' || q.vu > t - 60 ? q.pos : q.D ? q.D[Math.random() * q.D.length | 0] : 0; chain(s, g, musG); s.start(t, p); g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(FORCE[n], t, n === 'combat' ? .25 : 1.5); Object.assign(q, {s, g, t0: t, pos: p});
 }
-/* u : 0 au début de la partie, 1 au décollage ; lit : la fusée part */
+/* u : 0 au début de la partie, 1 au décollage ; lit : l'hélicoptère part */
 export function music(h, lit, u = 0, menu = false) {
   if (!AC || AC.state !== 'running') return; if (!zik) musique(); if (zik !== 2) return; const t = AC.currentTime; if (t < ch) return; ch = t + .2; urg = u;
   if (tn > .45) tCombat = t; if (tn > .12) tTension = t; let n = menu ? 'explo' : lit ? 'final' : t - tCombat < 9 ? 'combat' : u > .614 ? 'final' : t - tTension < 14 ? 'tension' : 'explo'; if (!PI[n]) n = PI.tension && n === 'combat' ? 'tension' : 'explo';
@@ -64,11 +64,12 @@ export const swing = i => { joue('fend', i === 2 ? .5 : .36, {p: i === 2 ? .74 :
 export const impact = d => { joue('chair', d > 2 ? .6 : .42, {p: d > 2 ? .85 : 1}); joue('tole', d > 2 ? .34 : .2, {p: R(.85, 1.1)}); sourd(d > 2 ? 130 : 160, 45, d > 2 ? .2 : .13, d > 2 ? .5 : .3); };
 export const garde = () => { joue('garde', .16, {t: .28}); };
 /* ---------- armes à feu ---------- */
-const TIRS = [['tirf', .34, 1, 170], ['tirc', .55, .92, 120], ['tirp', .27, 1.18, 200], ['tirc', .5, 1.25, 110]];
-export const tir = i => { const [k, v, p, f] = TIRS[i]; joue(k, v, {p}); sourd(f, 48, i === 1 || i === 3 ? .2 : .09, i === 1 || i === 3 ? .55 : .26); if (i === 1) joue('pompe', .22, {d: .38, p: .85}); if (i === 3) { joue('tirf', .3, {p: .7}); joue('pompe', .2, {d: .5}); } };
+const TIRS = [['tirf', .34, 1, 170], ['tirc', .55, .92, 120], ['tirp', .27, 1.18, 200], ['tirc', .5, 1.25, 110], ['tirp', .36, .92, 180]];
+/* avec un silencieux : un souffle étouffé et le bruit de la culasse */
+export const tir = (i, silence) => { const [k, v, p, f] = TIRS[i]; if (silence) { joue(k, v * .42, {p: p * .85, lp: 1500}); joue('charge', .1, {i: 1, p: 1.8, t: .08}); sourd(f, 60, .07, .16); return; } joue(k, v, {p}); sourd(f, 48, i === 1 || i === 3 ? .2 : .09, i === 1 || i === 3 ? .55 : .26); if (i === 1) joue('pompe', .22, {d: .38, p: .85}); if (i === 3) { joue('tirf', .3, {p: .7}); joue('pompe', .2, {d: .5}); } };
 /* un tir ennemi : plus sourd et plus faible de loin, placé à gauche ou à droite */
-export const tirE = (t, d, pan) => { const v = Math.max(.05, 1 - d / 55); joue(t.pl ? 'tirc' : t.near > 12 ? 'tirf' : 'tirp', .24 * v, {p: t.pl ? 1 : .9, pan, lp: 900 + 7000 * v}); };
-export const recharge = i => { joue('charge', .34, {i: i === 1 ? 0 : 1, p: i === 2 ? 1.12 : 1}); joue('verrou', .2, {d: [1.35, 1.7, 1.1, 1.9][i], p: .8}); };
+export const tirE = (t, d, pan, a = 0) => { const v = Math.max(.05, 1 - d / 70), [k, , p] = TIRS[a] || TIRS[0]; joue(k, (a === 1 || a === 3 ? .34 : .24) * v, {p: p * .94, pan, lp: 900 + 7000 * v}); };
+export const recharge = i => { joue('charge', .34, {i: i === 1 ? 0 : 1, p: i === 2 ? 1.12 : 1}); joue('verrou', .2, {d: [1.35, 1.7, 1.1, 1.9, .9][i] ?? 1.2, p: .8}); };
 export const sec = () => joue('sec', .3, {p: 1.3});
 export const touche = c => { joue('balle', c ? .3 : .22, {i: 0, p: c ? 1.35 : 1.05}); if (c) bip(1480, .07, .1); };
 export const ricochet = d => joue('balle', .16 * Math.max(.1, 1 - d / 60), {i: 1, p: R(.8, 1.3)});
@@ -80,6 +81,8 @@ export const munitions = () => { joue('charge', .22, {i: 0, p: 1.25}); };
 export const soin = () => { joue('verrou', .2, {p: 1.2}); [523, 659, 784].forEach((f, i) => bip(f, .22, .07, i * .07)); };
 export const saut2 = () => { joue('champ', .2, {p: 1.5, t: .25}); joue('fend', .2, {p: .75}); };
 export const glisse = sol => { joue(sol, .4, {p: .6}); joue('tissu', .3, {p: .7}); joue('fend', .2, {p: .55, lp: 1500}); };
+/* un cocktail Molotov : le verre éclate, puis le souffle du feu */
+export const verre = d => { const v = Math.max(.08, 1 - d / 60); joue('casse', .4 * v, {p: 1.9}); joue('lame', .25 * v, {p: 2, d: .03}); joue('fend', .4 * v, {p: .5, d: .05}); sourd(120, 45, .3, .4 * v); };
 export const radio = n => { joue('ordi', .16, {p: .8, t: .6, lp: 3000}); bip([392, 494, 587][n % 3], .3, .09, .1); };
 export const dodge = () => { joue('fend', .26, {p: .7, lp: 2600}); joue('tissu', .22); };
 export const hurt = () => { joue('chair', .6, {p: .8}); joue('tissu', .3); sourd(95, 38, .28, .5); };
@@ -90,8 +93,6 @@ export const pose = () => { joue('plaque', .34, {p: .8}); joue('verrou', .26, {p
 export const prend = k => { joue('charge', .24, {i: 1, p: 1.2}); joue('tissu', .16); if (k > 1) [523, 659, 784, 1047].slice(0, k).forEach((f, i) => bip(f, .2, .06, i * .06)); };
 /* ce qui sort du coffre retombe au sol */
 export const tombe = () => joue('tole', .1, {p: R(1.5, 2.1), t: .2});
-/* le chien : un aboiement court, fait d'un souffle et d'une voix qui descend */
-export function aboie(v, pan = 0) { if (!AC || v < .02) return; for (let k = 0; k < (Math.random() < .5 ? 2 : 1); k++) { const t = AC.currentTime + k * .2, o = AC.createOscillator(), s = AC.createBufferSource(), g = gain(0), b = filt('bandpass', 760, 1.1), p = AC.createStereoPanner(), n = gain(.5); p.pan.value = pan; o.type = 'sawtooth'; o.frequency.setValueAtTime(R(430, 480), t); o.frequency.exponentialRampToValueAtTime(165, t + .13); s.buffer = noise; b.frequency.setValueAtTime(950, t); b.frequency.exponentialRampToValueAtTime(420, t + .14); chain(o, b, g, p, sfxG); chain(s, n, b); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * .5, t + .012); g.gain.exponentialRampToValueAtTime(.0005, t + .16); o.start(t); o.stop(t + .18); s.start(t, Math.random()); s.stop(t + .18); } }
 /* ---------- grenades ---------- */
 export const fumee = d => { const v = Math.max(.05, 1 - d / 60); joue('verrou', .3 * v, {p: .8}); joue('feu', .35 * v, {p: 2.2, hp: 900, t: 2.4, fin: 1.6}); };
 export const eclat = d => { const v = Math.max(.08, 1 - d / 80); joue('tirc', .8 * v, {p: 1.7}); joue('casse', .3 * v, {p: 1.6}); if (d < 14) { bip(3100, 2.2 * (1 - d / 14) + .3, .1 * (1 - d / 16), .05); } };
@@ -103,13 +104,15 @@ export const bipe = v => bip(1700, .04, .09 * v);
 let mot = null; export function moteur(r, c = 0, d = 0) { if (!AC) return; const t = AC.currentTime; if (r === null) { if (mot) { mot.g.gain.setTargetAtTime(0, t, .12); mot.L.forEach(o => o.stop(t + 1)); mot = null; } return; }
   if (!mot) { const g = gain(0), f = filt('lowpass', 500, .9), a = AC.createOscillator(), b = AC.createOscillator(), s = AC.createBufferSource(), sg = gain(0), sf = filt('bandpass', 900, .6), w = AC.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.4); w.curve = cv; a.type = 'sawtooth'; b.type = 'square'; const bg = gain(.35); s.buffer = noise; s.loop = true; a.connect(w); chain(b, bg, w); chain(w, f, g, sfxG); chain(s, sf, sg, g); a.start(); b.start(); s.start(); mot = {g, f, a, b, sg, L: [a, b, s]}; joue('moteur', .3, {p: 1.2, t: .9, fin: .4}); }
   const h = 42 + 92 * r; mot.a.frequency.setTargetAtTime(h, t, .06); mot.b.frequency.setTargetAtTime(h * .5, t, .06); mot.f.frequency.setTargetAtTime(280 + 900 * r + 700 * c, t, .08); mot.g.gain.setTargetAtTime(.1 + .1 * c + .05 * r, t, .1); mot.sg.gain.setTargetAtTime(.25 * d + .12 * r, t, .08); }
+/* le groupe électrogène qui démarre */
+export const moteur1 = () => { joue('verrou', .3); joue('moteur', .4, {p: .8, d: .15, t: 2.2, fin: 1.4}); };
 export const choc = v => { joue('tole', .5 * v, {p: .7}); joue('casse', .3 * v, {p: .8}); sourd(110, 40, .16, .5 * v); };
 
 /* ---------- les ennemis ---------- */
-export const sirene = () => { for (let i = 0; i < 3; i++) { bip(880, .12, .09, i * .24); bip(1175, .12, .09, .12 + i * .24); } joue('servo', .25, {p: 1.4}); };
-export const lunge = (k = 1) => { if (k > 1.5) { joue('pilon', .55, {p: .8}); joue('servo', .16, {p: .6}); } else joue('servo', .13, {p: R(.8, 1.2) / Math.sqrt(k), t: .5}); joue('fend', .3, {p: .62}); };
-export const vanish = () => { joue('casse', .34, {p: R(.8, 1.05), t: .8, fin: .3}); joue('tole', .3, {p: .7, d: .09}); joue('verrou', .2, {p: .7, d: .3}); };
-export const pas = (k, v) => joue(k > 1.5 ? 'pilon' : 'tole', v, {p: k > 1.5 ? .75 : 1.4, lp: k > 1.5 ? 1400 : 900, t: .3});
+export const lunge = (k = 1) => { joue('tissu', .16, {p: R(.8, 1.1)}); joue('fend', k > 1.5 ? .4 : .28, {p: k > 1.5 ? .5 : .7}); };
+/* un corps tombe : vêtements, choc sourd, et l'arme qui claque au sol */
+export const vanish = (loin = 0) => { const v = Math.max(.06, 1 - loin / 45); joue('tissu', .34 * v, {p: .75}); joue('chair', .26 * v, {p: .7, d: .3, lp: 1500}); joue('tole', .1 * v, {p: 1.7, d: .42, t: .2}); sourd(100, 42, .14, .22 * v); };
+export const pas = (k, v) => joue('beton', v * 1.2, {p: k > 1.5 ? .75 : .95, lp: 1600});
 
 /* ---------- pouvoirs et objets ---------- */
 export const bolt = () => { joue('tir', .24, {p: .75}); sourd(240, 60, .12, .16); };
@@ -128,11 +131,13 @@ export const casse = () => { joue('casse', .4, {p: 1.2}); joue('porte', .2, {p: 
 export const lance = () => joue('fend', .3, {p: .9});
 export const rebond = () => joue('tole', .16, {p: 1.8, t: .2});
 export const coffre = () => { joue('porte', .35, {p: 1.2}); joue('verrou', .3, {d: .1}); [440, 587, 880].forEach((f, i) => bip(f, .3, .07, .12 + i * .08)); };
-export const porte = () => { joue('porte', .5, {p: .6}); joue('servo', .3, {p: .5}); };
+export const porte = () => { joue('porte', .5, {p: .6}); };
 export const doom = () => { joue('vide', .5, {p: .7}); joue('grave', .5, {p: .6, lp: 900}); sourd(80, 28, .9, .5); };
 export const swell = () => { joue('monte', .4, {p: .7}); joue('champ', .3, {p: .5}); };
-/* décollage : le sol gronde de plus en plus fort, puis tout s'éloigne */
-/* les propulseurs de l'arrivée : un souffle continu, plus fort quand on freine */
+/* la descente en parachute : le vent dans les oreilles, plus fort quand on plonge */
 let prop = null; export function propulse(v) { if (!AC) return; const t = AC.currentTime; if (prop) { prop.g.gain.setTargetAtTime(0, t, .15); prop.s.stop(t + 1); prop = null; } if (!v) return; const s = AC.createBufferSource(), f = filt('lowpass', 500), g = gain(0); s.buffer = noise; s.loop = true; chain(s, f, g, sfxG); s.start(); g.gain.setTargetAtTime(.16, t, .3); prop = {s, f, g}; }
 export function pousse(k) { if (!prop) return; const t = AC.currentTime; prop.g.gain.setTargetAtTime(.12 + .22 * Math.max(0, k), t, .1); prop.f.frequency.setTargetAtTime(420 + 900 * Math.max(0, k), t, .1); }
-export function decollage() { if (!AC) return; const t = AC.currentTime, s = AC.createBufferSource(), f = filt('lowpass', 60), g = gain(0); s.buffer = noise; s.loop = true; chain(s, f, g, sfxG); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + 2.5); g.gain.linearRampToValueAtTime(.95, t + 6); g.gain.setValueAtTime(.95, t + 9); g.gain.linearRampToValueAtTime(0, t + 24); f.frequency.setValueAtTime(60, t); f.frequency.exponentialRampToValueAtTime(900, t + 6.5); f.frequency.exponentialRampToValueAtTime(90, t + 23); s.start(t); s.stop(t + 24.5); for (const [d, v, p] of [[0, .4, .8], [2.2, .6, .7], [5, .9, .6]]) joue('grave', v, {d, p}); for (let i = 0; i < 9; i++) joue('moteur', .1 + .05 * Math.min(i, 5), {d: i * 1.5, p: .5 + i * .05, t: 1.5, fin: .8}); }
+/* l'hélicoptère : le souffle grave des pales, haché une quinzaine de fois par seconde, et le sifflement de la turbine */
+let hel = null; export function helico(v, k = 1, pan = 0) { if (!AC) return; const t = AC.currentTime; if (!v) { if (hel) { hel.g.gain.setTargetAtTime(0, t, .3); hel.L.forEach(o => o.stop(t + 2)); hel = null; } return; }
+  if (!hel) { const g = gain(0), p = AC.createStereoPanner(), f = filt('lowpass', 420), h = gain(.35), s = AC.createBufferSource(), o = AC.createOscillator(), m = gain(.6), w = AC.createOscillator(), wg = gain(.012), a = AC.createOscillator(), ag = gain(.5), fs = filt('bandpass', 2600, .8), sg = gain(.1); s.buffer = noise; s.loop = true; o.type = 'sawtooth'; o.frequency.value = 14.5; w.type = 'sawtooth'; w.frequency.value = 880; a.type = 'sine'; a.frequency.value = 43; chain(o, m, h.gain); chain(s, f, h, g); chain(a, ag, h); chain(s, fs, sg, g); chain(w, filt('lowpass', 1800), wg, g); chain(g, p, sfxG); for (const n of [s, o, w, a]) n.start(); hel = {g, p, f, o, w, wg, L: [s, o, w, a]}; }
+  hel.g.gain.setTargetAtTime(.75 * v, t, .12); hel.p.pan.setTargetAtTime(pan, t, .1); hel.f.frequency.setTargetAtTime(160 + 520 * v, t, .15); hel.o.frequency.setTargetAtTime(6 + 8.5 * k, t, .2); hel.w.frequency.setTargetAtTime(380 + 500 * k, t, .3); hel.wg.gain.setTargetAtTime(.012 * v, t, .2); }

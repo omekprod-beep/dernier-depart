@@ -1,8 +1,34 @@
-Dernier Départ V23. Tout est utilisable commercialement.
-Modèles et animations : Quaternius, CC0 1.0 (Downtown City, Animated Mech, Sci-Fi Essentials Kit, Ultimate Guns, Zombie Apocalypse, Cyberpunk, Toon Shooter, Universal Base Characters, Universal Animation Library, Stylized Nature).
-Matières : Poly Haven, CC0 1.0 (cracked_concrete_wall, rusty_metal_05, sand_03, stony_dirt_path, coast_sand_05, rock_ground, rubble, brown_mud_leaves_01).
+Dernier Départ V24. Tout est utilisable commercialement.
+
+Personnages : Microsoft Rocketbox Avatar Library, licence MIT, modifiés (squelette, matières, allègement).
+MIT License. Copyright (c) 2020 Microsoft Corporation.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Armes, véhicules et décors sous licence Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), allégés, recolorés et renommés pour le jeu :
+« AK-74M Assault Rifle » par FJH, https://sketchfab.com/3d-models/ak-74m-assault-rifle-9084c3bae8224d338103997bc3101480
+« Abandoned Wrecked Bus » par BytesCrafter, https://sketchfab.com/3d-models/abandoned-wrecked-bus-0cbd1d8122f442d0a3a4b8a6df4f0e2e
+« Bell 429 Helicopter » par agreene, https://sketchfab.com/3d-models/bell-429-helicopter-8dda855f3ab343b7b69ca7adcbf24f03
+« Beretta Pistol » par TORI106, https://sketchfab.com/3d-models/beretta-pistol-f4dd70e419554f969e1b15fd2275ff55
+« Burned-out Cars » par Renafox, https://sketchfab.com/3d-models/burned-out-cars-701066df6b914fd08318524c7ccd96a7
+« Destroyed Car 03 / Backrooms Car (Gameready ver) » par Renafox, https://sketchfab.com/3d-models/destroyed-car-03-backrooms-car-gameready-ver-efc4dfe2c7284a64bc9281eb4f61d402
+« HK 416 A7 (free download) » par r4m, https://sketchfab.com/3d-models/hk-416-a7-free-download-a16768f0ffa24737a4fe324a411cfbd9
+« Low-poly BTR-70 » par veightyfive, https://sketchfab.com/3d-models/low-poly-btr-70-40a2c8b05c1442629fe921e9dfd0a8ae
+« M16A1 - Gameasset » par DavidFalke, https://sketchfab.com/3d-models/m16a1-gameasset-3579009c6e444cf5bd8d2646954e45d7
+« Remington 870 Shotgun » par Milin Andrei, https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b
+« Sandbag Wall 02 » par Pypunk, https://sketchfab.com/3d-models/sandbag-wall-02-6ab8f2c7db3d46f49b5b58ae0b686e2e
+« Sandbag Wall 05 » par Pypunk, https://sketchfab.com/3d-models/sandbag-wall-05-b5994d5a6a2648e59cf86ea1951bacaf
+« TPM SMG » par TORI106, https://sketchfab.com/3d-models/tpm-smg-b9e68645f0e048419f3fe84ebd58dd92
+« UMP_45mm » par TORI106, https://sketchfab.com/3d-models/ump-45mm-9f1c89e7d4764ff4bceffb6c67839c7a
+« Ural 4320 » par Brout, https://sketchfab.com/3d-models/ural-4320-f953c51a5dbc4a15949f4dcc0905c4e8
+« grenade » par hsevencg, https://sketchfab.com/3d-models/grenade-83d12630c851471788ffc8ad920552bc
+« Kiri '10 », « Milano '95 », « Urban '10 », « Conquer '89 » et « LCT 3000 '07 » par Daniel Zhabotinsky, https://sketchfab.com/DanielZhabotinsky
+
+Autres modèles et animations : fusil de précision Longwatch (ArcRaidersBrowser), CC0 1.0. Quaternius, CC0 1.0 (Downtown City, Sci-Fi Essentials Kit, Zombie Apocalypse, Toon Shooter, Universal Animation Library, Stylized Nature).
+Matières et objets : Poly Haven, CC0 1.0 (cracked_concrete_wall, rusty_metal_05, sand_03, stony_dirt_path, coast_sand_05, rock_ground, rubble, brown_mud_leaves_01 et accessoires de rue).
 Musique : Omek Production, créée avec Suno sous abonnement payant : « Abandoned Horizons », « Abandoned Sector 7 », « Extraction Protocol », « Abandoned Sector ».
 Bruits : Kenney, CC0 1.0 (Impact Sounds, RPG Audio, Sci-Fi Sounds) ; OpenGameArt, annoncés CC0 1.0 : rubberduck (100 CC0 metal and wood SFX, 30 CC0 SFX loops), qubodup (Energy Drain, Fantozzi's Footsteps, Swish), Mekaal (Robotic Transformations), hc (Mech Stomp), BMacZero (Mechanical Sounds), Windy Ambient Noise, Rain Loopable, Sci-Fi Ambience SFX. Armes à feu, annoncés CC0 1.0 : Eldritch Grim (Impacts, Gun, sfx), kurt (Gunshots), StarNinjas (2 Gun Reloads), JumboSizedFish (Toy Double Barrel Shotgun Sounds), pauliuw (Gun reload, lock or click), Spring Spring (Various Sound Effects).
-Polices : Righteous (Astigmatic) et Jost (The Jost Project Authors), SIL Open Font License 1.1.
 Moteur : three.js, licence MIT.
 Collisions : three-mesh-bvh 0.7.8 (Garrett Johnson), licence MIT.
+Polices : Barlow et Barlow Condensed (The Barlow Project Authors), SIL Open Font License 1.1, texte dans OFL-Barlow.txt.

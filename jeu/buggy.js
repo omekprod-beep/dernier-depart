@@ -1,4 +1,4 @@
-/* Dernier Départ V23 : les buggys. Châssis en tubes, quatre grosses roues, on monte, on roule, on saute les bosses. */
+/* Dernier Départ V24 : les buggys. Châssis en tubes, quatre grosses roues, on monte, on roule, on saute les bosses. */
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as W from './monde.js';
