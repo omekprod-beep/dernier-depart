@@ -1,4 +1,4 @@
-/* Dernier Départ V29 : les outils du style. Matières, chargement des modèles, plantation. */
+/* Dernier Départ V30 : les outils du style. Matières, chargement des modèles, plantation. */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -57,7 +57,7 @@ diffuseColor.rgb*=mix(1.,.66,uWet);roughnessFactor*=mix(1.,mix(.32,.66,f),uWet);
 ${cut ? 'float e=smoothstep(.5,0.,hc-vW.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.3,.26)*(.5+f),e*.9);if(!gl_FrontFacing)diffuseColor.rgb*=.34;' : ''}}` : '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(dN,0.)).xyz*.9);'); fn?.(s); };
   /* lumière des enseignes et des lampes, calculée une fois pour toute la ville, et ciel caché par les murs */
   const f0 = m.onBeforeCompile; m.onBeforeCompile = s => { f0(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-{vec3 wn2=normalize(vG);vec2 lu=(vW.xz+wn2.xz*1.3)/${MAPS}.+.5;vec4 LU=texture2D(uLum,lu);float lh=vW.y-mp(vW.xz).r,ciel=mix(LU.a,1.,smoothstep(1.,20.,lh));reflectedLight.indirectDiffuse*=mix(.68,1.,ciel);reflectedLight.indirectSpecular*=mix(.4,1.,ciel);reflectedLight.directDiffuse+=diffuseColor.rgb*LU.rgb*uLumK*(.75+.25*wn2.y)*exp(-max(lh-3.5,0.)*.16);}`); };
+{vec3 wn2=normalize(vG);vec2 lu=(vW.xz+wn2.xz*1.3)/${MAPS}.+.5;vec4 LU=texture2D(uLum,lu);float lh=vW.y-mp(vW.xz).r,ciel=mix(LU.a,1.,smoothstep(1.,20.,lh));reflectedLight.indirectDiffuse*=mix(.76,1.,ciel);reflectedLight.indirectSpecular*=mix(.4,1.,ciel);reflectedLight.directDiffuse+=diffuseColor.rgb*LU.rgb*uLumK*(.75+.25*wn2.y)*exp(-max(lh-3.5,0.)*.16);}`); };
   m.customProgramCacheKey = () => (u.key || (fn ? fn.toString() : '')) + [k.dust, k.rust, k.moss, cut, !!k.see, gr].join(); if (cut) m.userData.ombre = () => ombre(U); return m; }
 export function ombre(U) { const m = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide}); m.onBeforeCompile = s => { Object.assign(s.uniforms, {uNt}, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;' + NOISE + FB + RUIN).replace('#include <clipping_planes_fragment>', 'if(vW.y>ruine(vW.xz))discard;'); }; m.customProgramCacheKey = () => 'ombre'; return m; }
 /* tube de lumière : une couleur plus forte que le blanc, que le halo fait briller */
