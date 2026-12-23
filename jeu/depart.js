@@ -1,4 +1,4 @@
-/* Dernier Départ V28 : une sortie. Une ville morte, un sac à remplir, un seul hélicoptère pour rentrer. */
+/* Dernier Départ V29 : une sortie. Une ville morte, un sac à remplir, un seul hélicoptère pour rentrer. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';

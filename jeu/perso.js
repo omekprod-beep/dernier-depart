@@ -1,4 +1,4 @@
-/* Dernier Départ V28 : le héros, les habitants, leur équipement et les armes. Tenue, tête et cheveux sur un seul squelette, mouvements mélangés. */
+/* Dernier Départ V29 : le héros, les habitants, leur équipement et les armes. Tenue, tête et cheveux sur un seul squelette, mouvements mélangés. */
 import * as THREE from 'three';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
