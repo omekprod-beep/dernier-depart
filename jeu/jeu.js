@@ -1,4 +1,4 @@
-/* Dernier Départ V20 : la partie (règles, commandes, caméra, fin) */
+/* Dernier Départ V21 : la partie (règles, commandes, caméra, fin) */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';
@@ -84,16 +84,26 @@ function reset(joue) {
   player.position.set(START.x, H(START.x, START.z), START.z); player.rotation.y = Math.PI; yaw = 0; pitch = .08; speed = 0; glis = null; elan = vrille = 0; saut2 = false; relache();
   repose(); V.npc.gardien.root.visible = false; W.horloge('DERNIER DÉPART', 'CE SOIR'); U.uStorm.value = .15; air = vy = airP = 0; vol = plane = false; flamme.visible = false; S.propulse(false); monte = null; surs.length = 0; ancreT = 0; W.setLamp(0, 0);
   document.querySelectorAll('#embers span').forEach(s => s.classList.remove('on')); $('ship').classList.remove('warn'); $('ship').style.opacity = 1; $('shipbar').style.width = '0%';
-  if (dep) { V.libere(); const s = DP.commence(game); player.position.set(s.x, H(s.x, s.z) + 92, s.z); vol = plane = true; vy = -9; air = 92; pitch = .5; player.rotation.y = s.ry; yaw = s.ry - Math.PI; h0 = [.1, .55, .95, 1.5][Math.random() * 4 | 0]; W.heure.but = h0; }
+  if (dep) { V.libere(); const s = DP.commence(game); { const l = Math.hypot(s.x, s.z) || 1; s.x *= 168 / l; s.z *= 168 / l; s.ry = Math.atan2(-s.x, -s.z); } player.position.set(s.x, Math.max(0, H(s.x, s.z)) + 250, s.z); vol = plane = true; vy = -6; air = 250; jet = 1; pvx = pvz = 0; pitch = .42; player.rotation.y = s.ry; yaw = s.ry - Math.PI; h0 = [.1, .55, .95, 1.5][Math.random() * 4 | 0]; W.heure.but = h0; }
 }
 let mortD = false, rel = null, h0 = 0;
 function start() {
   S.init(); reset(true); state = 'intro'; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('cmd').hidden = true; document.body.classList.add('cine'); W.cut(); rc = 1;
   /* mode Départ : on arrive du ciel, on voit toute la ville et on choisit où se poser */
-  if (D18.on) { play(); arrivee(); }
+  fondMini(); if (D18.on) { play(); arrivee(); }
 }
-function arrivee() { S.propulse(true); flamme.visible = true; say(`Choisis où atterrir. Dirige-toi avec ${nom('avancer')} ${nom('gauche')} ${nom('reculer')} ${nom('droite')}.`, 7); }
-function atterri() { plane = false; flamme.visible = false; S.propulse(false); S.lunge(); for (let i = 0; i < 6; i++) W.dust(pp0().x + Math.sin(i) * .7, pp0().z + Math.cos(i) * .7); game.later(.8, () => say('Quatre places dans la fusée. Trouve un noyau, remplis ton sac, et monte avant les autres.', 7)); }
+/* le vol d'arrivée : on file dans la direction regardée, on plane tant qu'il reste du réacteur, ou on plonge */
+let jet = 1, pvx = 0, pvz = 0, vyBut = -9; const cible = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 8, 48).rotateX(Math.PI / 2), W.tube(0x5fe8ff, 1.2)); cible.visible = false; cible.frustumCulled = false; W.scene.add(cible);
+function vole(dt, il) {
+  const p = player.position, h = p.y - Math.max(0, H(p.x, p.z)), plonge = tenu.glisser || tenu.courir, porte = tenu.sauter && jet > 0 && !plonge; jet = Math.max(0, Math.min(1, jet - (porte ? dt / 9 : 0))); vyBut = plonge ? -30 : porte ? -2.2 : -10.5;
+  const v = il > .08 ? plonge ? 31 : porte ? 27 : 23 : 0, k = Math.min(1, dt * 2.4); let vx = moveX * v, vz = moveZ * v; const sec = (x, z) => H(x, z) > .7;
+  /* au-dessus de l'eau, le réacteur ramène tout seul vers la ville */
+  if (!sec(p.x, p.z) && h < 90 || Math.hypot(p.x, p.z) > 196) { const l = Math.hypot(p.x, p.z) || 1; vx = -p.x / l * 30; vz = -p.z / l * 30; if (h < 60) vyBut = Math.max(vyBut, h < 25 ? 3 : -2); }
+  pvx += (vx - pvx) * k; pvz += (vz - pvz) * k; const dx = pvx * dt, dz = pvz * dt; if (h > 75) { p.x += dx; p.z += dz; } else { const f = bouge(dx, dz); if (f < Math.hypot(dx, dz) * .4 && !sec(p.x + dx * 4, p.z + dz * 4)) { p.x += dx; p.z += dz; } }
+  const y = W.appui(p.x, p.z, p.y + .5); cible.visible = y > .3; cible.position.set(p.x, y + .15, p.z); cible.scale.setScalar(Math.max(1, Math.min(7, (p.y - y) * .05)));
+}
+function arrivee() { S.propulse(true); flamme.visible = true; say(`Choisis ton quartier. ${nom('avancer')} ${nom('gauche')} ${nom('reculer')} ${nom('droite')} pour te diriger, ${nom('sauter')} pour planer, ${nom('glisser')} pour plonger.`, 7); }
+function atterri() { plane = false; cible.visible = false; flamme.visible = false; S.propulse(false); S.lunge(); for (let i = 0; i < 6; i++) W.dust(pp0().x + Math.sin(i) * .7, pp0().z + Math.cos(i) * .7); game.later(.8, () => say('Quatre places dans la fusée. Trouve un noyau, remplis ton sac, et monte avant les autres.', 7)); }
 const pp0 = () => player.position, flamme = new THREE.Group(); for (const x of [-.17, .17]) { const a = W.glow(.7, 1.9, 2.6, .55), b = W.glow(2.2, 2.4, 2.6, .24); a.position.set(x, .78, -.26); b.position.set(x, .92, -.26); flamme.add(a, b); } flamme.visible = false; player.add(flamme);
 function play() { state = 'play'; $('mk').hidden = $('carteB').hidden = false; document.body.classList.remove('cine'); $('cmd').hidden = !!lit; if (!free && !lit && !D18.on) game.later(.9, tutoStart); }
 function finish(win) {
@@ -134,11 +144,14 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && performance.now() 
 addEventListener('keyup', e => { keys[e.code] = 0; fin(e.code); }); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; relache(); });
 const cv = W.renderer.domElement; let drag = false, pris = false; const tilt = v => Math.min(1.25, Math.max(-1.2, v));
 addEventListener('wheel', e => { if (state !== 'play' || help) return; e.preventDefault(); if (Math.abs(e.deltaY) > 8 && performance.now() - whT > 170) { whT = performance.now(); arme(e.deltaY > 0 ? 1 : -1); } }, {passive: false}); let whT = 0;
-cv.addEventListener('mousedown', e => { drag = true; if (state === 'intro') st = INTRO; if (state !== 'play') return; if (dlg || page) { use(); return; } if (document.pointerLockElement === cv || !cv.requestPointerLock || refus > 2) appui('Mouse' + e.button); else saisir(); e.preventDefault(); });
+cv.addEventListener('mousedown', e => { drag = true; if (state === 'intro') st = INTRO; if (state !== 'play') return; if (dlg || page) { use(); return; } if (document.pointerLockElement !== cv && cv.requestPointerLock && refus <= 2) saisir(); appui('Mouse' + e.button); e.preventDefault(); });
 addEventListener('mouseup', e => { drag = false; fin('Mouse' + e.button); });
 addEventListener('mousemove', e => { if (state === 'play' && !dlg && !page && !help && !menu.ouvert && (document.pointerLockElement === cv || refus > 2)) { if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; const s = O.souris * .0021 * (1 + (O.visee * camera.fov / fovB - 1) * C.visee); yaw -= e.movementX * s; pitch = tilt(pitch + e.movementY * s * (O.inverse ? -1 : 1)); } });
 /* Échap libère la souris : la partie se met en pause et les réglages s'ouvrent */
-document.addEventListener('pointerlockchange', () => { const v = document.pointerLockElement === cv; if (pris && !v && state === 'play' && !dlg && !page && !map && !help && !shot && !fade && !menu.ouvert) { ouvertA = performance.now(); menu.ouvre('souris', true); } pris = v; if (v) refus = -99; }); document.addEventListener('pointerlockerror', () => { refus++; });
+document.addEventListener('pointerlockchange', () => { const v = document.pointerLockElement === cv; if (pris && !v && state === 'play' && !dlg && !page && !map && !help && !shot && !fade && !menu.ouvert) { ouvertA = performance.now(); menu.ouvre('souris', true); } pris = v; if (v) refus = -99; }); /* la souris appartient au jeu tant qu'on joue : si elle s'échappe, on la reprend sans attendre un clic */
+let repris = 0; const veille = () => { if (state !== 'play' || dlg || page || map || help || menu.ouvert || document.pointerLockElement === cv || refus > 2 || !document.hasFocus()) return; const t = performance.now(); if (t - repris < 400) return; repris = t; saisir(); };
+addEventListener('keydown', veille); addEventListener('pointermove', () => { if (refus < 0) veille(); });
+document.addEventListener('pointerlockerror', () => { if (refus >= 0) refus++; });
 document.addEventListener('fullscreenchange', () => { try { document.fullscreenElement ? navigator.keyboard?.lock?.(['ControlLeft', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyN', 'Tab'])?.catch?.(() => {}) : navigator.keyboard?.unlock?.(); } catch (e) {} });
 /* W.avance fait glisser le héros le long des obstacles sans jamais les traverser */
 const sol = () => { const x = player.position.x, z = player.position.z; return W.desert(x, z) > .5 ? 'sable' : W.road(x, z) < 1.3 || W.pres(x, z, 1.5).some(c => c.hx > 3 && W.gap(c, x, z) < 1.5) || Math.hypot(x - LX, z - LZ) < 13 ? 'beton' : 'herbe'; };
@@ -182,7 +195,7 @@ let recul0 = 0; function gameCam(p, l) {
   const k = W.recul(pv0, p); rc += (k - rc) * (k < rc ? 1 : .09); if (rc < .995) { p.lerpVectors(pv0, p, rc); p.y = Math.max(p.y, H(p.x, p.z) + .3); } mireO.copy(p); l.copy(p).addScaledVector(mireD, 20);
 }
 const nums = [], txt = (id, v) => { const e = $(id); v = String(v); if (e.textContent !== v) e.textContent = v; }; let mireN = 0;
-function hud() {
+function hud() { miniCarte(1 / 60);
   const w = (id, v) => { $(id).firstChild.style.width = Math.max(0, Math.min(1, v)) * 100 + '%'; }; w('feu', C.vie); w('bou', C.bouc); w('souf', C.souffle); txt('feuN', Math.ceil(Math.max(0, C.vie) * 100)); txt('bouN', Math.round(C.bouc * 100)); $('feu').classList.toggle('low', C.vie < .3);
   K.DONS.forEach((d, i) => { const e = $('don' + i); e.hidden = C.dons <= i; e.classList.toggle('off', C.cd[i] > 0 || C.souffle < d.cost); e.style.setProperty('--cd', C.cd[i] / d.cd); txt('donK' + i, nom('p' + (i + 1))); });
   for (let i = 0; i < 5; i++) { const e = $('s' + i), c = 'slot' + (C.sac[i] ? '' : ' vide') + (C.arme === i ? ' on' : ''); if (e.className !== c) e.className = c; txt('sk' + i, nom('a' + (i + 1))); }
@@ -216,11 +229,13 @@ function objective(near) {
 /* une colonne d'or au-dessus de l'objectif, et un repère à l'écran qui donne la direction et la distance */
 const beam = (() => { const g = new THREE.PlaneGeometry(.7, 34); g.translate(0, 17, 0); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: {uTime: U.uTime, uA: {value: 0}}, vertexShader: 'varying vec2 v;void main(){v=uv;vec4 w=modelMatrix*vec4(0.,position.y,0.,1.);vec3 r=normalize(cross(vec3(0.,1.,0.),cameraPosition-w.xyz));w.xyz+=r*position.x;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `uniform float uTime,uA;varying vec2 v;${W.NOISE}` + K.jour('void main(){float x=abs(v.x-.5)*2.;float a=(smoothstep(.34,.26,x)*.55+smoothstep(1.,.2,x)*.4)*pow(clamp(1.-v.y,0.,1.),1.2)*(.75+.4*ns(vec2(v.x*5.,v.y*14.-uTime*1.4)));gl_FragColor=vec4(vec3(1.7,1.05,.28)*a*uA,1.);}')})); m.frustumCulled = false; m.renderOrder = 7; W.scene.add(m); return m; })();
 const pool = [], pv = new THREE.Vector3(); let pn = 0;
-function mark(x, y, z, t, cls, main) {
+const QUARTIERS = [...W.LIEUX.map(l => ({n: l.n, x: l.x, z: l.z, h: 14, c: 'lieu'})), {n: 'Le diner', x: W.SPOTS[1].x, z: W.SPOTS[1].z, h: 12, c: 'lieu'}, {n: 'Le grand cercle', x: W.SPOTS[2].x, z: W.SPOTS[2].z, h: 12, c: 'lieu'}, {n: 'Les colosses', x: W.GROVE.x, z: W.GROVE.z, h: 14, c: 'lieu'}, {n: 'La fusée', x: LX, z: LZ, h: 50, c: 'lieu fus'}]; for (const q of QUARTIERS) q.y = H(q.x, q.z) + q.h;
+function mark(x, y, z, t, cls, main, vis = 1) {
+  if (vis < .03) return;
   pv.set(x, y, z).project(camera); const back = pv.z > 1; let sx = (pv.x * .5 + .5) * innerWidth, sy = (.5 - pv.y * .5) * innerHeight, out = back || sx < 34 || sx > innerWidth - 34 || sy < 120 || sy > innerHeight - 110;
   if (out && !main) return; let e = pool[pn]; if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><span></span>'; $('mk').append(e); pool.push(e); } pn++;
-  let a = 0; if (out) { let dx = sx - innerWidth / 2, dy = sy - innerHeight / 2; if (back) { dx = -dx; dy = Math.abs(dy) + innerHeight * .3; } a = Math.atan2(dy, dx); const hw = innerWidth / 2 - 92, top = innerHeight / 2 - 150, bot = innerHeight / 2 - 130, k = Math.min(hw / Math.max(1e-3, Math.abs(dx)), (dy < 0 ? top : Math.max(20, bot)) / Math.max(1e-3, Math.abs(dy))); sx = innerWidth / 2 + dx * k; sy = innerHeight / 2 + dy * k; }
-  { const cx = Math.abs(sx - innerWidth / 2), o = cx < 170 && sy < 165 || subT > 0 && cx < 300 && Math.abs(sy - innerHeight * .755) < 48 ? '.2' : '1'; if (e.style.opacity !== o) e.style.opacity = o; } const c = cls + (out ? ' out' : ''); if (e.className !== c) e.className = c; e.hidden = false; e.style.transform = `translate(${sx | 0}px,${sy | 0}px) translate(-50%,-50%)`; e.firstChild.style.transform = out ? `rotate(${a}rad)` : ''; if (e.lastChild.textContent !== t) e.lastChild.textContent = t;
+  let a = 0; if (out) { let dx = sx - innerWidth / 2, dy = sy - innerHeight / 2; if (back) { dx = -dx; dy = Math.abs(dy) + innerHeight * .3; } a = Math.atan2(dy, dx); const hw = innerWidth / 2 - 92, top = innerHeight / 2 - 150, bot = innerHeight / 2 - 210, k = Math.min(hw / Math.max(1e-3, Math.abs(dx)), (dy < 0 ? top : Math.max(20, bot)) / Math.max(1e-3, Math.abs(dy))); sx = innerWidth / 2 + dx * k; sy = innerHeight / 2 + dy * k; }
+  { const cx = Math.abs(sx - innerWidth / 2), o = cx < 170 && sy < 165 || subT > 0 && cx < 300 && Math.abs(sy - innerHeight * .755) < 48 ? '.2' : vis.toFixed(2); if (e.style.opacity !== o) e.style.opacity = o; } const c = cls + (out ? ' out' : ''); if (e.className !== c) e.className = c; e.hidden = false; e.style.transform = `translate(${sx | 0}px,${sy | 0}px) translate(-50%,-50%)`; e.firstChild.style.transform = out ? `rotate(${a}rad)` : ''; if (e.lastChild.textContent !== t) e.lastChild.textContent = t;
 }
 function guide(dt, near, on) {
   const old = goal && goal.k; goal = lit || state !== 'play' ? null : objective(near); pn = 0; beam.visible = !!goal && !C.lock; const pp = player.position;
@@ -229,7 +244,7 @@ function guide(dt, near, on) {
     const gt = C.lock ? 'Apprends à te défendre' : goal.t; if ($('goal').textContent !== gt) $('goal').textContent = gt; const d = Math.hypot(goal.x - pp.x, goal.z - pp.z); beam.position.set(goal.x, H(goal.x, goal.z) + .4, goal.z); beam.material.uniforms.uA.value = ['nuit', 'ombres', 'defense', 'navette', 'garde', 'chasse'].includes(goal.k) || shot ? 0 : W.sm(14, 40, d) * .5;
     if (on && !plane && !C.lock && goal.k !== 'nuit') mark(goal.x, goal.y, goal.z, d > 4 ? `${goal.t}  ${Math.round(d)} m` : goal.t, 'but', true);
   }
-  if (on && plane) { for (const l of W.LIEUX) mark(l.x, H(l.x, l.z) + 14, l.z, `${l.n}  ${Math.round(Math.hypot(l.x - pp.x, l.z - pp.z))} m`, 'lieu'); mark(LX, H(LX, LZ) + 50, LZ, 'La fusée', 'lieu fus'); }
+  if (on && plane) { for (const l of QUARTIERS) { const d = Math.hypot(l.x - pp.x, l.z - pp.z, (pp.y - l.y) * .6); mark(l.x, l.y, l.z, d > 1 ? `${l.n}  ${Math.round(Math.hypot(l.x - pp.x, l.z - pp.z))} m` : l.n, l.c, false, W.sm(38, 105, d)); } }
   else if (on && !C.lock) for (const p of D18.on ? [...DP.points(pp), ...V.points(lit)] : V.points(lit)) { const d = Math.hypot(p.x - pp.x, p.z - pp.z); if (d < p.far && !(goal && Math.hypot(goal.x - p.x, goal.z - p.z) < 1)) mark(p.x, p.y, p.z, p.t, p.k + (p.w ? ' veut' : '')); }
   for (let i = pn; i < pool.length; i++) pool[i].hidden = true;
   return goal ? V3(goal.x, 0, goal.z) : null;
@@ -239,10 +254,29 @@ function show(g) { if (g.k !== 'etincelle' && seen[g.k]) return; seen[g.k] = 1; 
 
 /* ---------- la carte ---------- */
 let mapBg = null; const MS = 440, MC = i => (i + .5) / 220 * MS - MS / 2, mapXY = (x, z, S) => [(x / MS + .5) * S, (z / MS + .5) * S];
-function drawMap() {
-  const c = $('carteC'), S = 600, g = c.getContext('2d'); c.width = c.height = S; if (!mapBg) { mapBg = new Float32Array(220 * 220 * 2); for (let j = 0; j < 220; j++) for (let i = 0; i < 220; i++) { const x = MC(i), z = MC(j); mapBg[(j * 220 + i) * 2] = H(x, z); mapBg[(j * 220 + i) * 2 + 1] = W.pathD(x, z); } }
+function fondCarte() {
+  if (!mapBg) { mapBg = new Float32Array(220 * 220 * 2); for (let j = 0; j < 220; j++) for (let i = 0; i < 220; i++) { const x = MC(i), z = MC(j); mapBg[(j * 220 + i) * 2] = H(x, z); mapBg[(j * 220 + i) * 2 + 1] = W.pathD(x, z); } }
   const im = new ImageData(220, 220); for (let j = 0; j < 220; j++) for (let i = 0; i < 220; i++) { const k = j * 220 + i, h = mapBg[k * 2], l = W.litAt(MC(i), MC(j)), sh = i ? Math.max(-.3, Math.min(.3, (h - mapBg[(k - 1) * 2]) * .5)) : 0; let q = h < .2 ? [62, 220, 190] : h < 1.1 ? [226, 205, 220] : W.desert(MC(i), MC(j)) > .5 ? [206, 142, 84] : W.wood(MC(i), MC(j)) > .4 ? [40, 92, 62] : [92, 128, 66]; if (h >= .2 && mapBg[k * 2 + 1] < 1.3) q = W.road(MC(i), MC(j)) < 1.3 ? [92, 92, 100] : [214, 178, 118]; const f = h < .2 ? 1 + Math.max(-.4, h * .12) : 1 + sh; for (let a = 0; a < 3; a++) im.data[k * 4 + a] = q[a] * f * (h < .2 ? 1 : D18.on ? .92 : .5 + .5 * l); im.data[k * 4 + 3] = 255; }
-  const t = document.createElement('canvas'); t.width = t.height = 220; t.getContext('2d').putImageData(im, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, S, S); g.textAlign = 'center'; g.lineJoin = 'round';
+  const t = document.createElement('canvas'); t.width = t.height = 220; t.getContext('2d').putImageData(im, 0, 0); return t;
+}
+/* la mini carte : le fond est dessiné une fois puis glisse et tourne, seuls les points sont refaits, dix fois par seconde */
+const mini = $('mini'), mFond = $('miniF'), mPts = $('miniP'), mG = mPts.getContext('2d'), MF = 880, COUL = {noy: '#5fe8ff', caps: '#ff5a36', riv: '#ffd98a', mechant: '#ff5a36', arme: '#ffb765', poste: '#5fe8ff', lieu: '#ffd27d', feu: '#ff9a45', page: '#efe0bb'}; let mT = 0, mZ = 1, mOui = false;
+function fondMini() {
+  const g = mFond.getContext('2d'); mFond.width = mFond.height = MF; g.imageSmoothingQuality = 'high'; g.drawImage(fondCarte(), 0, 0, MF, MF); g.fillStyle = 'rgba(24,20,22,.9)'; g.strokeStyle = 'rgba(255,220,170,.35)'; g.lineWidth = 1.5;
+  for (const c of W.colliders) if (c.hx > 3) { const [a, b] = mapXY(c.x, c.z, MF), k = MF / MS; g.save(); g.translate(a, b); g.rotate(-Math.atan2(c.s, c.c)); g.fillRect(-c.hx * k, -c.hz * k, 2 * c.hx * k, 2 * c.hz * k); g.strokeRect(-c.hx * k, -c.hz * k, 2 * c.hx * k, 2 * c.hz * k); g.restore(); }
+}
+function miniCarte(dt) {
+  const on = state === 'play' && O.minicarte !== 'non' && !dlg && !page && !shot; if (on !== mOui) { mOui = on; mini.hidden = !on; } if (!on) return;
+  const p = player.position, tourne = O.minicarte === 'tourne', R = 104, but = plane ? .62 : 1.45; mZ += (but - mZ) * Math.min(1, dt * 1.5); const k = mZ * MS / MF, th = tourne ? yaw : 0, [a, b] = mapXY(p.x, p.z, MF);
+  mFond.style.transform = `translate(${R}px,${R}px) rotate(${th}rad) scale(${k}) translate(${-a}px,${-b}px)`; $('miniM').style.transform = `translate(-50%,-50%) rotate(${tourne ? 0 : -yaw}rad)`;
+  if ((mT -= dt) > 0) return; mT = .05; const g = mG, D = 2, c = Math.cos(th), s = Math.sin(th); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 2 * R * D, 2 * R * D); g.setTransform(D, 0, 0, D, R * D, R * D);
+  const pt = (x, z, col, r, bord, forme) => { let dx = (x - p.x) * mZ, dz = (z - p.z) * mZ, u = dx * c - dz * s, v = dx * s + dz * c; const l = Math.hypot(u, v), m = R - 9; if (l > m) { if (!bord) return; u *= m / l; v *= m / l; } g.fillStyle = col; g.strokeStyle = '#0a1014'; g.lineWidth = 2; g.beginPath(); if (forme === 1) { g.moveTo(u, v - r * 1.5); g.lineTo(u + r, v + r); g.lineTo(u - r, v + r); g.closePath(); } else if (forme === 2) { g.moveTo(u, v - r * 1.3); g.lineTo(u + r * 1.3, v); g.lineTo(u, v + r * 1.3); g.lineTo(u - r * 1.3, v); g.closePath(); } else g.arc(u, v, r, 0, 7); g.stroke(); g.fill(); };
+  for (const l of W.LIEUX) pt(l.x, l.z, '#ffd27d', 4, plane, 2); if (!C.lock) for (const q of D18.on ? DP.points(p) : V.points(lit)) pt(q.x, q.z, COUL[q.k] || '#c4d2ea', 3.6, false);
+  for (const f of K.foes) if (f.live && Math.hypot(f.x - p.x, f.z - p.z) < 38) pt(f.x, f.z, '#ff4a30', 3.6, false); pt(LX, LZ, '#fff3df', 5.5, true, 1); if (goal && !plane) pt(goal.x, goal.z, '#ffc766', 5.5, true, 2);
+  let n = 'L\'avenue', d0 = 1e9; for (const l of QUARTIERS) { const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < 46 && d < d0) { d0 = d; n = l.n; } } if (d0 > 1e8) n = Math.abs(p.x) < 34 && Math.abs(p.z) < 90 ? n : ''; txt('miniN', n);
+}
+function drawMap() {
+  const c = $('carteC'), S = 600, g = c.getContext('2d'); c.width = c.height = S; g.imageSmoothingQuality = 'high'; g.drawImage(fondCarte(), 0, 0, S, S); g.textAlign = 'center'; g.lineJoin = 'round';
   const pt = (x, z, col, r, txt, dy = -16) => { const [a, b] = mapXY(x, z, S); g.fillStyle = col; g.strokeStyle = '#08101d'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, r, 0, 7); g.stroke(); g.fill(); if (txt) { g.font = '600 17px Inter,sans-serif'; g.lineWidth = 5; g.strokeText(txt, a, b + dy); g.fillStyle = '#fdf3e2'; g.fillText(txt, a, b + dy); } };
   g.fillStyle = 'rgba(38,32,34,.85)'; for (const c of W.colliders) if (c.hx > 3) { const [a, b] = mapXY(c.x, c.z, S); g.save(); g.translate(a, b); g.rotate(-Math.atan2(c.s, c.c)); g.fillRect(-c.hx / MS * S, -c.hz / MS * S, 2 * c.hx / MS * S, 2 * c.hz / MS * S); g.restore(); }
   for (const f of V.debug.POSTES) pt(f.x, f.z, f.on ? '#8ff0c8' : '#5a7a70', f.on ? 6 : 4); const P = W.SPOTS; if (D18.on) { DP.carte(pt); pt(LX, LZ, '#fff3df', 11, 'Fusée', 34); } else { pt(W.GROVE.x, W.GROVE.z, '#8fe0c8', 6, 'Cimetière des colosses'); ['Navette', 'Diner', 'Cercle'].forEach((t, i) => pt(P[i].x, P[i].z, embers[i].state === 2 ? '#ffd27d' : '#9fd0ff', 9, t)); pt(LX, LZ, lit ? '#ffe3a4' : '#e9e2d6', 11, 'Fusée', 34); for (const l of W.LIEUX) pt(l.x, l.z, '#8d98a0', 4, l.n); }
@@ -262,8 +296,8 @@ for (const q of ['paisible', 'aventure']) $('m-' + q).onclick = () => setMode(q)
 /* qualité d'image : automatique, ou au choix */
 const QUAL = {auto: ['Auto', 0], ultra: ['Ultra', 0], haute: ['Haute', 2], fluide: ['Fluide', 3]}; const bureau = window.bureau || null; if (bureau) QUAL.extreme = ['Extrême', -1]; let qual = 'auto'; try { qual = QUAL[localStorage.getItem('phare-image')] ? localStorage.getItem('phare-image') : 'auto'; } catch (e) {}
 function setQual(k, init) { qual = k; W.quality.auto = k === 'auto'; if (k === 'auto') W.auto(); else W.cran(QUAL[k][1]); try { localStorage.setItem('phare-image', k); } catch (e) {} }
-if (bureau) { $('quitte').hidden = false; $('quitte').onclick = () => bureau.quitter(); addEventListener('keydown', e => { if (e.code === 'F11') { e.preventDefault(); bureau.plein(); } }); }
-menu.image(QUAL, () => qual, k => setQual(k)); S.volumes(O); menu.change = () => { S.volumes(O); fovB = O.champ; };
+if (bureau) { $('sortB').hidden = false; $('sortB').onclick = () => bureau.quitter(); $('quitte').hidden = false; $('quitte').onclick = () => bureau.quitter(); addEventListener('keydown', e => { if (e.code === 'F11') { e.preventDefault(); bureau.plein(); } }); }
+menu.image(QUAL, () => qual, k => setQual(k)); S.volumes(O); menu.change = () => { S.volumes(O); fovB = O.champ; montreCompteur(); };
 fovB = O.champ;
 if (document.fullscreenEnabled) { $('plein').hidden = false; $('plein').onclick = e => { e.currentTarget.blur(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen()?.catch?.(() => {}); }; }
 
@@ -286,7 +320,7 @@ export function update(dt) {
     if (il > .08) {
       const a = Math.atan2(ix, iz), dx = -Math.sin(yaw) * Math.cos(a) + Math.cos(yaw) * Math.sin(a), dz = -Math.cos(yaw) * Math.cos(a) - Math.sin(yaw) * Math.sin(a); want = (run ? 8.6 : acc ? 2.7 : 5.6) * (C.vit || 1) * (C.guard > .3 ? .45 : 1) * (C.atk ? .35 : 1) * (1 - .38 * C.visee); idle = 0; moveX = dx; moveZ = dz;
     }
-    if (plane) { want = il > .08 ? 15 : 0; flamme.children.forEach((q, i) => q.scale.setScalar((i % 2 ? .24 : .55) * (.8 + .4 * Math.random()) * (vy > -9 ? 1.5 : 1))); if (S.pousse) S.pousse(Math.min(1, 1.2 + vy / 14)); }
+    if (plane) { want = 0; vole(dt, il);  flamme.children.forEach((q, i) => q.scale.setScalar((i % 2 ? .24 : .55) * (.8 + .4 * Math.random()) * (vy > -9 ? 1.5 : 1))); if (S.pousse) S.pousse(Math.min(1, 1.2 + vy / 14)); }
     elan = air > 0 ? elan * Math.exp(-dt * .9) : elan * Math.exp(-dt * 7); const av0 = pp.x, av1 = pp.z; if (veutG > 0 && air <= 0) { veutG = 0; glisse(); }
     if (glis) { const e = 1.2, p = (H(pp.x, pp.z) - H(pp.x + glis.x * e, pp.z + glis.z * e)) / e; glis.t += dt; glis.v += (p * 16 - (tenu.glisser ? 5.6 : 9) - (glis.t > .9 ? 3 : 0)) * dt; const l = Math.hypot(moveX, moveZ); if (l > .1) { glis.x += (moveX - glis.x) * dt * 1.6; glis.z += (moveZ - glis.z) * dt * 1.6; const n = Math.hypot(glis.x, glis.z) || 1; glis.x /= n; glis.z /= n; } const s = glis.v * dt, fait = bouge(glis.x * s, glis.z * s); if (Math.random() < dt * 14) W.dust(pp.x, pp.z); if (glis.v < 4.2 || fait < s * .25 || glis.t > 3 || (!tenu.glisser && glis.t > .45)) { glis = null; glisT = .25; } want = Math.max(want, 5); }
     else if ((moveX || moveZ) && !monte) { const s = Math.max(speed, elan) * dt, fait = bouge(moveX * s, moveZ * s); if (s > .01 && fait < s * .3) { if (vol && vy < 5 && !plane) rebord(moveX, moveZ); want *= .3; elan = 0; } }
@@ -301,7 +335,7 @@ export function update(dt) {
     if (monte) { monte.t += dt; const k = Math.min(1, monte.t / monte.d), h = smooth(Math.min(1, k * 1.5)), v = smooth(Math.max(0, k * 1.7 - .7)); pp.set(monte.a.x + (monte.b.x - monte.a.x) * v, monte.a.y + (monte.b.y - monte.a.y) * h, monte.a.z + (monte.b.z - monte.a.z) * v); air = k < 1 ? .3 : 0; if (k >= 1) { monte = null; saut2 = false; } }
     else { const f = W.appui(pp.x, pp.z, pp.y + (vol ? .35 : .56));
       if (!vol) { if (f < pp.y - .6 && state === 'play') { vol = true; vy = 0; top = 0; } else pp.y += (f - pp.y) * Math.min(1, dt * (f > pp.y ? 20 : 16)); }
-      if (vol) { const h0 = pp.y - f; if (plane) vy += ((h0 < 11 ? -3.6 - h0 * .5 : -12.5) - vy) * Math.min(1, dt * 3.5); else vy -= (vy > 0 ? 19 : 25) * dt; if (C.plunge) vy = Math.min(vy, -15); let y = pp.y + vy * dt; if (vy > 0 && W.plafond(pp, y)) { vy = 0; y = pp.y; } pp.y = y; top = Math.max(top, y - f); if (vy <= 0 && y <= f) { pp.y = f; vol = false; vy = 0; saut2 = false; vrille = 0; S.reception(sol()); W.dust(pp.x, pp.z); if (C.plunge) K.land(top); if (plane) atterri(); } }
+      if (vol) { const h0 = pp.y - f; if (plane) vy += (Math.max(vyBut, -3.6 - h0 * .62) - vy) * Math.min(1, dt * (h0 < 45 ? 4.5 : 2.2)); else vy -= (vy > 0 ? 19 : 25) * dt; if (C.plunge) vy = Math.min(vy, -15); let y = pp.y + vy * dt; if (vy > 0 && W.plafond(pp, y)) { vy = 0; y = pp.y; } pp.y = y; top = Math.max(top, y - f); if (vy <= 0 && y <= f) { pp.y = f; vol = false; vy = 0; saut2 = false; vrille = 0; S.reception(sol()); W.dust(pp.x, pp.z); if (C.plunge) K.land(top); if (plane) atterri(); } }
       air = vol ? Math.max(.01, pp.y - f) : 0; } airP = C.air = air; C.haut = pp.y - H(pp.x, pp.z); }
   if (air <= 0 && speed > .8 && !glis && Math.floor(ph * 2 + .3) !== lastStep) { lastStep = Math.floor(ph * 2 + .3); S.step(speed > 7, sol()); }
   const r = player.rotation.y, wx = .16 * U.uWind.value, wz = .05 * U.uWind.value; lean.lerp(tv.set(wx * Math.cos(r) - wz * Math.sin(r), wx * Math.sin(r) + wz * Math.cos(r) - speed * .012, 0), 1 - Math.exp(-dt * 5));
@@ -372,14 +406,15 @@ export function update(dt) {
   { let nz = 0; if (U.uNuit.value > .05) for (const q of W.NEON) nz = Math.max(nz, 1 - Math.hypot(q.p.x - pp.x, q.p.z - pp.z) / 11); S.weather(U.uStorm.value, gust, nz * U.uNuit.value, 0); } S.music(W.heure.v, lit, D18.on ? 1 - D18.t / DP.DUREE : n * .2, state === 'menu' || state === 'end' && !lit);
 }
 let last = performance.now(), hold = false;
-function loop(now) { requestAnimationFrame(loop); if (hold) return; let dt = Math.min((now - last) / 1000, .05); if (C.stop > 0) { C.stop -= dt; dt *= .06; } const raw = (now - last) / 1000; last = now; update(Math.max(dt, .001)); W.draw(state === 'play' ? 1 : .35); W.adapt(raw); if (compteur) compte(raw); }
+function loop(now) { requestAnimationFrame(loop); if (hold) return; let dt = Math.min((now - last) / 1000, .05); if (C.stop > 0) { C.stop -= dt; dt *= .06; } const raw = (now - last) / 1000; last = now; const t0 = performance.now(); update(Math.max(dt, .001)); W.draw(state === 'play' ? 1 : .35); cC += performance.now() - t0; W.adapt(raw); if (compteur) compte(raw); }
 /* F3 : images par seconde, pire image des deux dernières secondes, niveau d'image et carte graphique */
-let compteur = null, cT = 0, cN = 0, cP = 0; function compte(dt) { cT += dt; cN++; cP = Math.max(cP, dt); if (cT < 1) return; compteur.textContent = `${Math.round(cN / cT)} images par seconde\nImage la plus lente : ${Math.round(cP * 1000)} ms\nQualité : ${W.quality.nom}\n${W.carte.replace(/ANGLE \(|Direct3D.*$/g, '')}`; cT = cN = cP = 0; }
-addEventListener('keydown', e => { if (e.code !== 'F3') return; e.preventDefault(); if (compteur) { compteur.remove(); compteur = null; } else { compteur = document.createElement('div'); compteur.id = 'cpt'; compteur.textContent = 'Mesure…'; document.body.append(compteur); cT = cN = cP = 0; } });
+let cC = 0; let compteur = null, cT = 0, cN = 0, cP = 0; function compte(dt) { cT += dt; cN++; cP = Math.max(cP, dt); if (cT < 1) return; compteur.textContent = `${Math.round(cN / cT)} images par seconde\nImage la plus lente : ${Math.round(cP * 1000)} ms\nQualité : ${W.quality.nom}, ${Math.round(W.renderer.domElement.width)} × ${Math.round(W.renderer.domElement.height)}\nCalcul : ${(cC / Math.max(1, cN)).toFixed(1)} ms par image, ${W.renderer.info.render.calls} dessins\n${W.carte.replace(/ANGLE \(|Direct3D.*$/g, '')}`; cT = cN = cP = cC = 0; }
+addEventListener('keydown', e => { if (e.code !== 'F3') return; e.preventDefault(); O.compteur = !O.compteur; enregistre(); montreCompteur(); });
+function montreCompteur() { if (!O.compteur === !compteur) return; if (compteur) { compteur.remove(); compteur = null; } else { compteur = document.createElement('div'); compteur.id = 'cpt'; compteur.textContent = 'Mesure…'; document.body.append(compteur); cT = cN = cP = cC = 0; } } montreCompteur();
 /* accès pour les essais automatiques */
 window.__phare = {TAP, DP, FX, setJeu, jump, arme, prend, glisse, appui, fin, tenu, menu, O, mire, light, get glis() { return glis; }, get yaw() { return yaw; }, set lit(v) { litT = v; }, set state(v) { state = v; }, set stT(v) { st = v; }, get air() { return air; }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, get goal() { return goal; }, get shot() { return shot; }, showMap, setMode, K, C, roll, get tuto() { return tuto; }, tutoEnd, upd: update, V, game, use, next, get dlg() { return dlg; }, get page() { return page; }, hold: v => { hold = v; W.quality.auto = !v && qual === 'auto'; }, step: (t, d = .05) => { for (let i = 0; i < t / d; i++) update(d); W.draw(state === 'play' ? 1 : .35); W.draw(state === 'play' ? 1 : .35); }, start, skip: () => { st = INTRO; }, keys, player, embers, W, get state() { return state; }, set yaw(v) { yaw = v; }, set gt(v) { gt = v; }};
 setQual(qual, true);
 /* le chargement : modèles, puis ville, habitants et matières, chaque étape fait avancer la barre */
 const souffle = () => new Promise(r => setTimeout(r, 40)); let vus = 0; prog.on = () => { vus = Math.max(vus, prog.n / Math.max(prog.t, 24)); etape(.04 + vus * .56, vus < .5 ? 'Arrivée des habitants et des machines' : vus < 1 ? 'Construction des quartiers' : ''); };
 W.ready.then(() => etape(.68, 'Allumage des néons')).catch(() => {});
-V.people.then(async () => { etape(.72, 'Réveil des rivaux'); await souffle(); reset(); snap(); await Promise.all([W.ready, DP.pret, FX.pret]); etape(.76, 'Mise en lumière de la ville'); await souffle(); await W.prepare(n => etape(.76 + n * .2)); etape(.97, 'Dernières vérifications'); await souffle(); W.chauffe(); snap(); W.ombreSale(); await W.mesure(); K.sol(); snap(); fini(); last = performance.now(); $('play').disabled = false; $('play').textContent = 'Jouer'; { const f = $('fade').style; f.transition = 'none'; f.opacity = 0; setTimeout(() => { f.transition = ''; }, 200); } requestAnimationFrame(loop); }).catch(e => { console.error(e); fini(false); $('fade').style.opacity = 0; $('play').textContent = 'Chargement interrompu, recharge la page'; $('play').id = 'panne'; });
+V.people.then(async () => { etape(.72, 'Réveil des rivaux'); await souffle(); reset(); snap(); await Promise.all([W.ready, DP.pret, FX.pret]); etape(.76, 'Mise en lumière de la ville'); await souffle(); await W.prepare(n => etape(.76 + n * .12)); etape(.88, 'Premier éclairage des rues'); await souffle(); snap(); await W.chauffe(n => etape(.88 + n * .07)); etape(.95, 'Lumière du ciel, heure par heure'); await souffle(); await W.ciels(W.player.position, n => etape(.95 + n * .035)); W.geler(); snap(); etape(.985, 'Réglage de l\'image pour ta carte graphique'); await souffle(); snap(); await W.mesure(); etape(.99); K.sol(); snap(); fini(); last = performance.now(); $('play').disabled = false; $('play').textContent = 'Jouer'; { const f = $('fade').style; f.transition = 'none'; f.opacity = 0; setTimeout(() => { f.transition = ''; }, 200); } requestAnimationFrame(loop); }).catch(e => { console.error(e); fini(false); $('fade').style.opacity = 0; $('play').textContent = 'Chargement interrompu, recharge la page'; $('play').id = 'panne'; });

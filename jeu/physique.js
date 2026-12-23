@@ -1,4 +1,4 @@
-/* Dernier Départ V20 : la physique du joueur. Les murs, les voitures, les épaves et les caisses sont touchés sur leur vraie forme,
+/* Dernier Départ V21 : la physique du joueur. Les murs, les voitures, les épaves et les caisses sont touchés sur leur vraie forme,
    celle qu'on voit : rien d'invisible, et on tient debout sur tout ce qui est plat. */
 import * as THREE from 'three';
 import {MeshBVH, CENTER} from './bvh.js';

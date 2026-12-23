@@ -1,4 +1,4 @@
-/* Dernier Départ V20 : le combat. Armes à feu d'abord, lame et bouclier d'énergie en appoint, trois pouvoirs, esquive, double saut et glissade. */
+/* Dernier Départ V21 : le combat. Armes à feu d'abord, lame et bouclier d'énergie en appoint, trois pouvoirs, esquive, double saut et glissade. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';

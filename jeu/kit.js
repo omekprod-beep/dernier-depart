@@ -1,4 +1,4 @@
-/* Dernier Départ V20 : les outils du style. Matières, chargement des modèles, plantation. */
+/* Dernier Départ V21 : les outils du style. Matières, chargement des modèles, plantation. */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -39,7 +39,7 @@ void mt(int l,float s,vec3 n){if(uDet<.5){mC=vec3(1.);mN=vec3(0.);mR=1.;return;}
 export const SEE = '{vec3 a=cameraPosition,b=uPl,ab=b-a;float t=clamp(dot(vW-a,ab)/dot(ab,ab),0.,1.);float d=length(vW-a-ab*t);if(t<.93&&h21(floor(gl_FragCoord.xy))>smoothstep(.7,1.9,d)+.05)discard;}';
 export const MAPS = 480, MAPG = `uniform sampler2D uMap;vec4 mp(vec2 p){return texture2D(uMap,p/${MAPS}.+.5);}`;
 /* hauteur où un mur est brisé : grandes brèches et petits éclats */
-const RUIN = 'uniform float uCut,uSeed,uAmp;float ruine(vec2 p){float h=uCut+(fb(p*.22+uSeed)-.5)*22.*uAmp+(fb(p*.9+uSeed)-.5)*1.5;return floor(h/.5)*.5+(fb(p*5.)-.5)*.5;}';
+export const RUIN = 'uniform float uCut,uSeed,uAmp;float ruine(vec2 p){float h=uCut+(fb(p*.22+uSeed)-.5)*22.*uAmp+(fb(p*.9+uSeed)-.5)*1.5;return floor(h/.5)*.5+(fb(p*5.)-.5)*.5;}';
 /* userData : see (s'efface devant la caméra), dust, rust, moss (usure), cut/amp/seed (mur brisé), key */
 export function toon(o, fn) {
   const u = o.userData || {}, k = {dust: .1, rust: 0, moss: 0, amp: 1, seed: 0, grain: null, ...u}, gr = k.grain, cut = u.cut !== undefined, F = v => (+v).toFixed(2), use = k.dust + k.rust + k.moss > 0;

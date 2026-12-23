@@ -42,7 +42,7 @@ h1{font:400 clamp(84px,13vw,168px)/.86 Righteous,system-ui,sans-serif;margin:0 0
 #dep{position:fixed;top:16px;left:50%;transform:translateX(-50%);text-align:center;color:var(--cr);text-shadow:0 2px 8px #000,0 0 2px #000;--m:0}
 #dT{font:400 46px/1 Righteous,system-ui,sans-serif;font-variant-numeric:tabular-nums}#dep.ouvert #dT{color:#9dffb0}#dep.vite #dT{color:#ff6a4a;animation:bat .5s infinite alternate}@keyframes bat{to{transform:scale(1.07)}}
 #dP{display:flex;gap:6px;justify-content:center;margin:6px 0 4px}#dP i{width:20px;height:24px;border-radius:7px 7px 4px 4px;border:2px solid var(--cr);background:rgba(8,16,20,.4)}#dP i.pris{background:var(--vm);border-color:#ffb9a6}
-#dep small{display:block;font:600 14px/1.35 Jost,sans-serif}#dep small span+span{margin-left:14px}#dN{display:inline-flex;align-items:center;gap:7px;margin-top:3px;font:600 14px Jost,sans-serif;color:#c9ced0}#dN::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid #c9ced0}#dN.on{color:#8ff3ff}#dN.on::before{background:var(--cy);border-color:#fff;box-shadow:0 0 14px 3px rgba(95,232,255,.9)}
+#dep small{display:block;font:600 14px/1.35 Jost,sans-serif}#dep small span+span{margin-left:14px}#dN{display:inline-flex;align-items:center;gap:7px;margin-top:3px;font:600 14px Jost,sans-serif;color:#c9ced0}#dNi{display:inline-flex;gap:5px}#dNi i{width:13px;height:13px;border-radius:50%;border:2px solid #c9ced0}#dN.on{color:#8ff3ff}#dN.on i{background:var(--cy);border-color:#fff;box-shadow:0 0 14px 3px rgba(95,232,255,.9)}
 #sacB{position:fixed;left:26px;bottom:112px;display:flex;gap:18px;font:600 17px Jost,sans-serif;color:#ffd98a;text-shadow:0 1px 4px #000}#sacB span{color:var(--cr)}
 #recu{position:fixed;right:28px;bottom:150px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:5;opacity:0;pointer-events:none;transition:opacity .4s}#recu.on{opacity:1}#recu b{font:600 17px/1.2 Jost,sans-serif;color:#fff;background:rgba(8,16,20,.72);border-radius:8px;padding:6px 14px}#recu.on b{animation:arrive .35s backwards}#recu b:nth-child(2){animation-delay:.08s}#recu b:nth-child(3){animation-delay:.16s}#recu b:nth-child(4),#recu b:nth-child(5){animation-delay:.24s}@keyframes arrive{from{transform:translateX(40px);opacity:0}}
 #fil{position:fixed;left:26px;top:88px;font:500 15px/1.3 Jost,sans-serif;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000;max-width:min(330px,34vw)}#fil p{margin:0 0 5px;transition:opacity 1.2s;font-style:normal}#fil p.vieux{opacity:0}
@@ -75,8 +75,8 @@ h1{font:400 clamp(84px,13vw,168px)/.86 Righteous,system-ui,sans-serif;margin:0 0
     <div class="jeux"><button id="j-depart" aria-pressed="true">Monter à bord</button><button id="j-histoire" aria-pressed="false">Histoire</button></div>
     <p class="txt" id="jeuT"></p>
     <div class="mode"><button id="m-paisible" aria-pressed="true">Paisible</button><button id="m-aventure" aria-pressed="false">Aventure</button><small id="modeT"></small></div>
-    <div class="actions">    <button id="play" disabled>Chargement…</button><button id="plB" class="alt">Ma planque</button><button id="regB" class="alt">Réglages</button></div>
-    <p class="ctl"><span id="ctl"></span> <span>V20</span></p>
+    <div class="actions">    <button id="play" disabled>Chargement…</button><button id="plB" class="alt">Ma planque</button><button id="regB" class="alt">Réglages</button><button id="sortB" class="alt" hidden>Quitter le jeu</button></div>
+    <p class="ctl"><span id="ctl"></span> <span>V21</span></p>
   </div>
 </div>
 
@@ -107,7 +107,7 @@ h1{font:400 clamp(84px,13vw,168px)/.86 Righteous,system-ui,sans-serif;margin:0 0
 <div id="hud" hidden>
   <div id="embers"><span></span><span></span><span></span></div>
   <div id="bou"><b></b><span id="bouN">100</span></div><div id="feu"><b></b><span id="feuN">100</span></div><div id="souf"><b></b></div><p id="goal"></p>
-  <div id="dep"><div id="dT">11:00</div><div id="dP"><i></i><i></i><i></i><i></i></div><small><span id="dL"></span><span id="dR"></span></small><div id="dN"><span id="dNt"></span></div></div><div id="sacB"><div>Sac <b id="dS">0</b></div><span>Grenades <b id="gN">1</b></span></div><div id="fil"></div><div id="recu"></div>
+  <div id="dep"><div id="dT">11:00</div><div id="dP"><i></i><i></i><i></i><i></i></div><small><span id="dL"></span><span id="dR"></span></small><div id="dN"><b id="dNi"><i></i></b><span id="dNt"></span></div></div><div id="sacB"><div>Sac <b id="dS">0</b></div><span>Grenades <b id="gN">1</b></span></div><div id="fil"></div><div id="recu"></div>
   <div id="ship">Départ <em id="reste">15:00</em><i><b id="shipbar"></b></i></div>
 </div>
 <button id="snd" aria-label="Couper ou remettre le son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
@@ -133,8 +133,8 @@ h1{font:400 clamp(84px,13vw,168px)/.86 Righteous,system-ui,sans-serif;margin:0 0
 #souf{position:absolute;top:60px;left:24px;width:96px;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}#souf b{display:block;height:100%;background:#86b8ff}
 #souf.vide{animation:vide .5s}@keyframes vide{0%,60%{background:#ff5a4a;box-shadow:0 0 14px #ff5a4a;transform:translateX(-4px)}30%{transform:translateX(5px)}}#mk .arme i{background:#ffb765;border-radius:1px;rotate:45deg}
 .mode{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.mode button{background:rgba(10,18,32,.5);color:#dfe3ec;box-shadow:inset 0 0 0 1.5px rgba(243,236,226,.3);padding:9px 20px;min-height:44px;font-size:15px}.mode button[aria-pressed=true]{background:rgba(255,190,110,.2);color:#ffe0b3;box-shadow:inset 0 0 0 1.5px #ffc27a}.mode small{flex-basis:100%;color:#c3c6cf;font-size:14px}
-#cpt{position:fixed;left:24px;top:96px;z-index:30;white-space:pre-line;font:600 13px/1.5 Jost,sans-serif;color:#eafff6;background:rgba(6,14,20,.72);padding:8px 12px;border-radius:8px;pointer-events:none}
-#mk .lieu{font-size:14px;letter-spacing:.03em}#mk .lieu i{background:#ffd27d;border-radius:2px;width:9px;height:9px;rotate:45deg}
+@media(max-height:760px){#mini{zoom:.72}}#mini{position:fixed;top:14px;right:76px;z-index:5;width:208px;pointer-events:none;text-align:center}#mini[hidden],.cine #mini{display:none}#mini>div{position:relative;width:208px;height:208px;border-radius:50%;overflow:hidden;background:#123;box-shadow:0 0 0 3px rgba(255,227,176,.75),0 4px 22px rgba(0,0,0,.6);contain:strict}#mini canvas{position:absolute;inset:auto;left:0;top:0}#miniF{transform-origin:0 0;will-change:transform;filter:none;width:880px;height:880px}#miniP{width:208px;height:208px}#miniM{position:absolute;left:50%;top:50%;width:22px;height:22px}#miniN{display:block;margin-top:8px;font:600 15px/1.2 Jost,sans-serif;color:#ffe3b0;text-shadow:0 1px 4px #000,0 0 10px #000}#cpt{position:fixed;left:24px;top:96px;z-index:30;white-space:pre-line;font:600 13px/1.5 Jost,sans-serif;color:#eafff6;background:rgba(6,14,20,.72);padding:8px 12px;border-radius:8px;pointer-events:none}
+#mk .lieu{font-size:17px;letter-spacing:.03em}#mk .lieu i{background:#ffd27d;border-radius:2px;width:9px;height:9px;rotate:45deg}
 #mk{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}#mk>div{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap;font:600 13px Jost,sans-serif;color:#e8ecf5;text-shadow:0 1px 5px #000,0 0 3px #000}#mk>div[hidden]{display:none}
 #mk i{width:9px;height:9px;border-radius:50%;background:#c4d2ea;box-shadow:0 0 8px #000}#mk .veut i{background:#ffd27d;width:12px;height:12px;box-shadow:0 0 12px #ffb14d}#mk .feu i{background:none;border:2px solid #ff9a45}#mk .page i{background:#efe0bb;border-radius:1px}
 #mk .but{color:#ffe3b0;font-size:15px}#mk .but i{width:15px;height:15px;border-radius:2px;background:#ffc766;rotate:45deg;box-shadow:0 0 16px #ff9d2e}#mk .but.out i{rotate:none;width:0;height:0;border-radius:0;background:none;box-shadow:none;border:11px solid transparent;border-left:18px solid #ffc766;border-right:0;filter:drop-shadow(0 0 8px #ff9d2e)}
@@ -166,6 +166,7 @@ h1{font:400 clamp(84px,13vw,168px)/.86 Righteous,system-ui,sans-serif;margin:0 0
 <div id="boss" hidden>Le Roi Ferraille<i><b></b></i></div>
 <div id="mk"></div>
 <button id="carteB" hidden aria-label="Carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6l6-2.500 6 2.500 6-2.500V18l-6 2.500L9 18l-6 2.500zM9 3.500V18M15 6v14.500"/></svg></button>
+<div id="mini" hidden><div><canvas id="miniF"></canvas><canvas id="miniP" width="416" height="416"></canvas><svg id="miniM" viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#fff" stroke="#0a1014" stroke-width="2" stroke-linejoin="round"/></svg></div><span id="miniN"></span></div>
 <div id="carte" hidden><div><canvas id="carteC"></canvas><div><b id="carteT"></b><p id="carteS"></p><small>Clique pour reprendre</small></div></div></div>
 <button id="plein" hidden aria-label="Plein écran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 <button id="aideB" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/></svg></button>
@@ -243,9 +244,9 @@ button.alt{background:rgba(8,16,20,.6);color:var(--cr)}
 </style>
 
 <script type="importmap">
-{"imports":{"./bvh.js":"./bvh.js?v=20","./charge.js":"./charge.js?v=20","./combat.js":"./combat.js?v=20","./depart.js":"./depart.js?v=20","./effets.js":"./effets.js?v=20","./ennemis.js":"./ennemis.js?v=20","./jeu.js":"./jeu.js?v=20","./kit.js":"./kit.js?v=20","./monde.js":"./monde.js?v=20","./moteur.js":"./moteur.js?v=20","./obst.js":"./obst.js?v=20","./perso.js":"./perso.js?v=20","./physique.js":"./physique.js?v=20","./quartiers.js":"./quartiers.js?v=20","./reglages.js":"./reglages.js?v=20","./son.js":"./son.js?v=20","./vie.js":"./vie.js?v=20","three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}
+{"imports":{"./bvh.js":"./bvh.js?v=21","./charge.js":"./charge.js?v=21","./combat.js":"./combat.js?v=21","./depart.js":"./depart.js?v=21","./effets.js":"./effets.js?v=21","./ennemis.js":"./ennemis.js?v=21","./jeu.js":"./jeu.js?v=21","./kit.js":"./kit.js?v=21","./monde.js":"./monde.js?v=21","./moteur.js":"./moteur.js?v=21","./obst.js":"./obst.js?v=21","./perso.js":"./perso.js?v=21","./physique.js":"./physique.js?v=21","./quartiers.js":"./quartiers.js?v=21","./reglages.js":"./reglages.js?v=21","./son.js":"./son.js?v=21","./vie.js":"./vie.js?v=21","three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}
 </script>
-<script type="module" src="charge.js?v=20"></script>
-<script type="module" src="jeu.js?v=20"></script>
+<script type="module" src="charge.js?v=21"></script>
+<script type="module" src="jeu.js?v=21"></script>
 </body>
 </html>
