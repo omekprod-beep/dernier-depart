@@ -1,4 +1,4 @@
-/* Dernier Départ V30 : ce qu'on trouve et ce qu'on porte. Rien ne brille ni ne flotte : les objets sont posés au sol, et le sac n'a que quelques places. */
+/* Dernier Départ V31 : ce qu'on trouve et ce qu'on porte. Rien ne brille ni ne flotte : les objets sont posés au sol, et le sac n'a que quelques places. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';

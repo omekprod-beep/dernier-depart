@@ -1,4 +1,4 @@
-/* Dernier Départ V30 : les habitants et l'histoire. Elle avance d'un chapitre à chaque retour réussi. */
+/* Dernier Départ V31 : les habitants et l'histoire. Elle avance d'un chapitre à chaque retour réussi. */
 import * as THREE from 'three';
 import * as W from './monde.js';
 import * as S from './son.js';

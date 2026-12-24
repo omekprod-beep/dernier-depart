@@ -1,4 +1,4 @@
-/* Dernier Départ V30 : le parachute de l'arrivée, une aile de secours à neuf caissons */
+/* Dernier Départ V31 : le parachute de l'arrivée, une aile de secours à neuf caissons */
 import * as THREE from 'three';
 import {toon} from './kit.js';
 const CAISSONS = 9, ENV = 7.4, CORDE = 2.7, RAYON = 5.6, HAUT = 6.2;

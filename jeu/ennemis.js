@@ -1,8 +1,8 @@
-/* Dernier Départ V30 : les corps des ennemis. Des survivants, rien que des survivants : rôdeurs, clans, déserteurs. Un seul maillage par corps, mouvements calés sur les règles du combat. */
+/* Dernier Départ V31 : les corps des ennemis. Des survivants, rien que des survivants : rôdeurs, clans, déserteurs. Un seul maillage par corps, mouvements calés sur les règles du combat. */
 import * as THREE from 'three';
 import {V3, toon} from './kit.js';
 import * as W from './monde.js';
-import {corps, clips, feu, batte, mains, empoigne, tenir, tourne, rend, garde} from './perso.js';
+import {corps, clips, feu, batte, mains, empoigne, tenir, tourne, rend, garde, PEAU} from './perso.js';
 /* f : les corps possibles ; armes : [type, niveau] pour chacun, ou batte à mains nues ; e : taille */
 const MVT = {idle: 'Sword_Idle', walk: 'Walk_Loop', run: 'Jog_Fwd_Loop', atk: ['Sword_Regular_B', .42], alt: 'Sword_Regular_A', hit: 'Hit_Chest', die: 'Death01', pas: [1.5, 2.6]};
 const LOOK = {
@@ -16,7 +16,7 @@ const LOOK = {
 };
 /* touché : un voile clair très bref ; vaincu : le corps tombe, puis s'efface */
 const peau = (u, o) => toon({color: 0xffffff, roughness: .82, alphaTest: .4, side: THREE.DoubleSide, ...o, userData: {dust: .12, key: 'ennemi' + (o.vertexColors ? 'v' : '')}}, s => { Object.assign(s.uniforms, u);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uK,uHit;').replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif(uK<.995&&h21(floor(gl_FragCoord.xy))>uK*1.02)discard;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*.035;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uK,uHit;').replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif(uK<.995&&h21(floor(gl_FragCoord.xy))>uK*1.02)discard;' + PEAU).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*.035;')
     .replace('#include <opaque_fragment>', '{float r=pow(1.-max(dot(normalize(vViewPosition),normal),0.),2.);outgoingLight+=vec3(1.,.82,.7)*clamp(uHit,0.,1.)*(.12+.5*r);}\n#include <opaque_fragment>'); });
 class Homme {
   constructor(k, c, C, L, u, arme, i) {

@@ -1,4 +1,4 @@
-/* Dernier Départ V30 : le héros, les habitants, leur équipement et les armes. Tenue, tête et cheveux sur un seul squelette, mouvements mélangés. */
+/* Dernier Départ V31 : le héros, les habitants, leur équipement et les armes. Tenue, tête et cheveux sur un seul squelette, mouvements mélangés. */
 import * as THREE from 'three';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -8,7 +8,9 @@ const DOIGT = /^(thumb|index|middle|ring|pinky)_/, HAUT = /^(spine_0[23]|neck|He
 /* mouvements : la version « haut » n'anime que le buste et les bras, pour frapper ou parer en marchant */
 let CL = null; export const clips = async () => CL ||= await Promise.all(['ual1', 'ual2', 'ual3', 'ual4'].map(load)).then(L => { const o = {}; for (const a of L.flatMap(g => g.animations)) { const bone = t => t.name.split('.')[0]; o.doigts ||= {}; o.doigts[a.name] = a.tracks.filter(t => DOIGT.test(bone(t))); const T = a.tracks.filter(t => !DOIGT.test(bone(t)) && !(bone(t) === 'root')); o[a.name] = new THREE.AnimationClip(a.name, a.duration, T); o[a.name + '^'] = new THREE.AnimationClip(a.name + '^', a.duration, T.filter(t => HAUT.test(bone(t)))); } return o; });
 /* un vrai corps habillé : un seul maillage, une seule matière, posé sur le squelette des mouvements */
-export const chair = o => toon({roughness: .82, metalness: 0, alphaTest: .4, side: THREE.DoubleSide, ...o, userData: {dust: .1, key: 'chair'}}, s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{float bo=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.6);totalEmissiveRadiance+=diffuseColor.rgb*(.075+.3*bo)+vec3(.022,.024,.026)*bo;}'); });
+/* la peau garde sa couleur sans virer à l'orange quand la lumière est chaude */
+export const PEAU = '{float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)),sk=smoothstep(.02,.12,diffuseColor.r-diffuseColor.b)*smoothstep(.01,.06,diffuseColor.r-diffuseColor.g);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*vec3(1.08,.985,.9),.42*sk);}';
+export const chair = o => toon({roughness: .82, metalness: 0, alphaTest: .4, side: THREE.DoubleSide, ...o, userData: {dust: .1, key: 'chair'}}, s => { s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n' + PEAU).replace('#include <emissivemap_fragment>', '{float bo=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.6);totalEmissiveRadiance+=diffuseColor.rgb*(.075+.3*bo)+vec3(.022,.024,.026)*bo;}'); });
 export async function corps({f, mat = chair}) {
   const g = await load('h-' + f), base = skClone(g.scene), bones = {}; let peau = null; base.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh) peau = o; });
   peau.material = mat({map: peau.material.map, normalMap: peau.material.normalMap}); peau.castShadow = peau.receiveShadow = true; peau.frustumCulled = false; const root = new THREE.Group(); root.add(base); return {root, base, bones, peau, k: g.k || 1};
