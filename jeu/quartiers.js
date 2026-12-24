@@ -1,4 +1,4 @@
-/* Dernier Départ V31 : les sept quartiers autour de l'avenue. Port, centrale, casse automobile, observatoire, villas, marché et fête foraine. */
+/* Dernier Départ V32 : les sept quartiers autour de l'avenue. Port, centrale, casse automobile, observatoire, villas, marché et fête foraine. */
 import * as THREE from 'three';
 export async function quartiers(X) {
   const {H, V3, R, rnd, M, atelier, tube, cyl, lathe, rect, colliders, keep, neon, affiche, immeuble, mur, objet, voiture, lampe, mat, toon, poteaux, scene, LIEUX, ways, pathD, libre, NOISE, interieur} = X, PI = Math.PI, W = PI / 2;

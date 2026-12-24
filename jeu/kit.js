@@ -1,4 +1,4 @@
-/* Dernier Départ V31 : les outils du style. Matières, chargement des modèles, plantation. */
+/* Dernier Départ V32 : les outils du style. Matières, chargement des modèles, plantation. */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
